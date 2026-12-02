@@ -8,7 +8,9 @@ It's plain HTML/CSS/JS with no frameworks or build step. Open `index.html` and i
 
 ## What's in it
 
-**Slate.** Upcoming NFL, NBA, NHL, Premier League, women's college hoops, and UFC. For each game I take the market's view (the data feed's win probability, plus the sportsbook moneyline with the vig removed) and blend it with my own record-based model in log-odds. You can set how much weight the market gets.
+**How it works.** Every formula the site uses, written out, plus one real game from that morning's data worked all the way through with the actual numbers.
+
+**Today.** Upcoming NFL, NBA, NHL, Premier League, women's college hoops, and UFC. For each game I take the market's view (the data feed's win probability, plus the sportsbook moneyline with the vig removed) and blend it with my own record-based model in log-odds. You can set how much weight the market gets.
 
 **The model.** Each team's win % gets pulled toward .500 by adding fake average games (11 for the NFL, 12 for the NBA), so a 3-0 team doesn't come out rated like a 100% team. That gets turned into a strength in log-odds, compared head to head (log5), plus a home edge. It knows nothing about injuries, so when it disagrees a lot with the market, the market is usually right.
 

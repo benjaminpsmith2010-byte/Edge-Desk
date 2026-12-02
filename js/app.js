@@ -35,25 +35,81 @@ function stakeFor(p, dec) {
   const f = Math.min(S.max / 100, S.kelly * Core.kelly(p, dec));
   return Math.max(0, Math.min(f * S.bank, S.cap));
 }
-// returns [away, home] or [away, home, draw], null if we have nothing
+// returns { p:[away, home] or [away, home, draw], ...pieces for the show-the-math box }, null if we have nothing
 function fair(e) {
   const three = e.feed && e.feed.length === 3;
   const ov = num(S.ov[e.id], NaN);
   if (!three && ov > 0 && ov < 100) return { p:[ov / 100, 1 - ov / 100], src:'Your number' };
-  const R = MODEL[e.lg], T = (DATA.rec[e.lg] || {}); let model = null;
+  const R = MODEL[e.lg], T = (DATA.rec[e.lg] || {}); let model = null, mp = null;
   if (R && T[e.ab[0]] && T[e.ab[1]]) {
-    const s = k => { const r = T[k]; return Core.strength(r[0], r[1], r[2] || 0, R.prior); };
-    model = Core.matchup(s(e.ab[1]), s(e.ab[0]), e.neutral ? 0 : R.home);
+    const ra = T[e.ab[0]], rh = T[e.ab[1]], edge = e.neutral ? 0 : R.home;
+    const sA = Core.strength(ra[0], ra[1], ra[2] || 0, R.prior), sH = Core.strength(rh[0], rh[1], rh[2] || 0, R.prior);
+    model = Core.matchup(sH, sA, edge); mp = { ra, rh, sA, sH, edge, prior:R.prior };
   }
-  if (three) { const t = e.feed.reduce((a, b) => a + b, 0); return { p:e.feed.map(x => x / t), src:'Market' }; }
+  if (three) { const t = e.feed.reduce((a, b) => a + b, 0); return { p:e.feed.map(x => x / t), src:'Market', three:t }; }
   // market % for home = average of feed prob + devigged book prices
-  const sig = []; if (e.feed) sig.push(e.feed[1] / (e.feed[0] + e.feed[1]));
-  [e.px, e.cons].forEach(pr => { if (pr) { const ds = pr.map(Core.parseOdds); if (ds.every(Boolean)) sig.push(Core.devigMultiplicative(ds)[1]); } });
-  const market = sig.length ? sig.reduce((a, b) => a + b, 0) / sig.length : null;
-  if (market != null && model != null) { const h = Core.blend(market, model, S.feed / 100); return { p:[1 - h, h], src:'Market + model', model, feedH:market, n:sig.length }; }
-  if (market != null) return { p:[1 - market, market], src:'Market', n:sig.length };
-  if (model != null) return { p:[1 - model, model], src:'Model only', model };
+  const sigs = [];
+  if (e.feed) sigs.push({ k:'ESPN', p:e.feed[1] / (e.feed[0] + e.feed[1]) });
+  [[e.px, BOOK], [e.cons, 'Consensus']].forEach(([pr, k]) => { if (pr) { const ds = pr.map(Core.parseOdds); if (ds.every(Boolean)) sigs.push({ k, p:Core.devigMultiplicative(ds)[1], pr, ds }); } });
+  const market = sigs.length ? sigs.reduce((a, s) => a + s.p, 0) / sigs.length : null;
+  const base = { model, mp, sigs, feedH:market, n:sigs.length };
+  if (market != null && model != null) { const h = Core.blend(market, model, S.feed / 100); return Object.assign(base, { p:[1 - h, h], src:'Market + model' }); }
+  if (market != null) return Object.assign(base, { p:[1 - market, market], src:'Market' });
+  if (model != null) return Object.assign(base, { p:[1 - model, model], src:'Model only' });
   return null;
+}
+const SRC_WORDS = { 'Market + model':'market blended with my record model', 'Market':'market only', 'Model only':'record model only, so rough', 'Your number':'your own number' };
+const wide = f => f && f.model != null && f.feedH != null && Math.abs(f.feedH - f.model) > 0.1;
+const p1 = p => (p * 100).toFixed(1);
+const short = n => n; // full names read better than guessing nicknames
+
+// the number line: dot at the fair chance, tick at break-even, gap colored by verdict
+function numberLine(p, be, marks) {
+  const at = v => (v * 100).toFixed(2) + '%', lab = v => Math.min(93, Math.max(7, v * 100)).toFixed(2) + '%';
+  const ticks = (marks || []).map(m => `<i class="mk" style="left:${at(m)}"></i>`).join('');
+  const ends = '<span class="end" style="left:0">0</span><span class="end" style="right:0">100</span>';
+  if (be == null) return `<div class="nl">${ticks}<i class="dot" style="left:${at(p)}"></i><span class="lab up" style="left:${lab(p)}">fair ${p1(p)}</span>${ends}</div>`;
+  const cls = isValue(p, 1 / be) ? 'good' : p >= be ? 'thin' : 'bad', lo = Math.min(p, be);
+  return `<div class="nl ${cls}">${ticks}<i class="gap" style="left:${at(lo)};width:${at(Math.abs(p - be))}"></i><i class="be" style="left:${at(be)}"></i><i class="dot" style="left:${at(p)}"></i>`
+    + `<span class="lab up" style="left:${lab(p)}">have ${p1(p)}</span><span class="lab down" style="left:${lab(be)}">need ${p1(be)}</span></div>`;
+}
+function verdictText(e, i, p, pr) {
+  const who = i === 2 ? 'the draw' : short(e.names[i]);
+  if (!pr.dec) return pr.raw ? 'I can’t read that price. Try −110, +145 or 1.91.' : `Fair price is ${Core.toAmerican(1 / p)}. Only a bet at ${floorPrice(p)} or better.`;
+  const be = 1 / pr.dec, gap = (p - be) * 100, from = pr.typed ? '' : `${esc(BOOK)} has ${esc(pr.raw)}. `;
+  if (isValue(p, pr.dec)) return `${from}Needs ${p1(be)}%, fair is ${p1(p)}%. That’s ${gap.toFixed(1)} points of room, so <b class="bet">bet ${money(Math.max(1, Math.round(stakeFor(p, pr.dec))))} on ${esc(who)}</b>. <button type="button" class="ghost" data-log="${i}">Log it</button>`;
+  if (gap >= 0) return `${from}Needs ${p1(be)}%, fair is ${p1(p)}%. ${gap.toFixed(1)} points is too close to call. <b class="pass">Pass.</b>`;
+  return `${from}Needs ${p1(be)}%, fair is only ${p1(p)}%. <b class="pass">Pass.</b>`;
+}
+
+// "show the math": every number on the card, written out with the real values plugged in
+function workHTML(e, f) {
+  if (!f) return '<li>No market number and no record for this one, so there’s nothing to work from. Type your own % at the top of the card.</li>';
+  const m = s => `<span class="m">${s}</span>`, A = esc(short(e.names[0])), H = esc(short(e.names[1])), out = [];
+  if (f.src === 'Your number') out.push(`You typed ${m(p1(f.p[0]) + '%')} for ${A}, so ${H} gets the other ${m(p1(f.p[1]) + '%')}.`);
+  if (f.three) out.push(`ESPN’s predictor gives ${e.feed.map(x => m(x.toFixed(1) + '%')).join(' / ')} for ${A} / ${H} / draw. Those add to ${m(f.three.toFixed(1) + '%')}, so I divide each by that to get ${f.p.map(x => m(p1(x) + '%')).join(' / ')}.`);
+  if (f.mp) {
+    const { ra, rh, sA, sH, edge, prior } = f.mp, rate = r => (r[0] + 0.5 * (r[2] || 0) + prior / 2) / (r[0] + r[1] + (r[2] || 0) + prior);
+    const rec = (n, r) => `${n} ${r[0]}–${r[1]}${r[2] ? '–' + r[2] : ''}: ${m(`(${r[0]}${r[2] ? ' + ' + r[2] / 2 : ''} + ${prior / 2}) ÷ (${r[0] + r[1] + (r[2] || 0)} + ${prior}) = ${rate(r).toFixed(3)}`)}`;
+    out.push(`<b>Record model.</b> Add ${prior} games at .500 to each record. ${rec(A, ra)}. ${rec(H, rh)}.`);
+    out.push(`In log-odds those are ${m(sA.toFixed(3))} and ${m(sH.toFixed(3))}. ${edge ? `${H} get a home edge of ${m('+' + edge)}` : 'Neutral site, so no home edge'}: ${m(`1 ÷ (1 + e^−(${sH.toFixed(3)} − ${sA < 0 ? '(' + sA.toFixed(3) + ')' : sA.toFixed(3)} + ${edge})) = ${p1(f.model)}%`)} for ${H}.`);
+  }
+  if (f.sigs && f.sigs.length) {
+    const parts = f.sigs.map(s => s.k === 'ESPN' ? `ESPN’s matchup predictor has ${H} at ${m(p1(s.p) + '%')}.`
+      : `${esc(s.k)} has ${m(esc(s.pr[0]) + ' / ' + esc(s.pr[1]))}, which implies ${m(p1(1 / s.ds[0]) + '% + ' + p1(1 / s.ds[1]) + '% = ' + p1(1 / s.ds[0] + 1 / s.ds[1]) + '%')}. The extra ${m(p1(Core.hold(s.ds)) + '%')} is the book’s cut. Scaled back to 100%: ${H} ${m(p1(s.p) + '%')}.`);
+    out.push(`<b>Market.</b> ${parts.join(' ')}${f.sigs.length > 1 ? ` Average: ${m(p1(f.feedH) + '%')}.` : ''}`);
+  }
+  if (f.src === 'Market + model') out.push(`<b>Blend.</b> ${S.feed}% market and ${100 - S.feed}% model, mixed in log-odds: ${H} ${m(p1(f.p[1]) + '%')}, ${A} ${m(p1(f.p[0]) + '%')}.${wide(f) ? ' The two are more than 10 points apart, which usually means news the record doesn’t know about (injuries, a backup QB). I’d trust the market here.' : ''}`);
+  else if (f.src === 'Market' && !f.three) out.push(`No record model for this league, so fair is the market number: ${H} ${m(p1(f.p[1]) + '%')}.`);
+  else if (f.src === 'Model only') out.push(`No market number came through for this game, so fair is the record model alone. Treat it as rough.`);
+  f.p.forEach((p, i) => {
+    const pr = priceOf(e, i); if (!pr.dec) return;
+    const n = i === 2 ? 'Draw' : esc(short(e.names[i])), d = pr.dec, k = Core.kelly(p, d);
+    let s = `<b>${n} at ${esc(pr.raw)}.</b> A $1 bet pays back ${m('$' + d.toFixed(3))}, so it breaks even at ${m('1 ÷ ' + d.toFixed(3) + ' = ' + p1(1 / d) + '%')}. Expected profit: ${m(`${p.toFixed(3)} × ${d.toFixed(3)} − 1 = ${(Core.ev(p, d) >= 0 ? '+' : '−') + Math.abs(Core.ev(p, d) * 100).toFixed(1)}¢`)} per dollar.`;
+    if (isValue(p, d)) { const st = stakeFor(p, d); s += ` Kelly: ${m(`(${p.toFixed(3)} × ${d.toFixed(3)} − 1) ÷ ${(d - 1).toFixed(3)} = ${(k * 100).toFixed(1)}%`)} of bankroll. Times ${S.kelly} = ${m((k * S.kelly * 100).toFixed(2) + '%')}, capped at ${S.max}% and $${S.cap}: ${m(money(Math.max(1, Math.round(st))))}.`; }
+    out.push(s);
+  });
+  return out.map(x => `<li>${x}</li>`).join('');
 }
 
 // ---- slate ----
@@ -64,9 +120,9 @@ function renderLeagues() {
   const mine = evs.filter(e => e.lg === S.league), c = { both:0, feed:0, model:0, none:0 };
   mine.forEach(e => { const saved = S.ov[e.id]; delete S.ov[e.id]; const f = fair(e); if (saved != null) S.ov[e.id] = saved;
     c[!f ? "none" : f.src === "Market + model" ? "both" : f.src === "Market" ? "feed" : "model"]++; });
-  const parts = [[c.both, "priced from the market and the record model"], [c.feed, "priced from the market alone"], [c.model, "on the record model alone, so rougher"], [c.none, "with no feed number, so they need your own"]].filter(p => p[0]).map(p => p[0] + " " + p[1]);
-  $('#lgnote').textContent = S.league === "mine" ? "Events you add below. Tennis, golf matchups, anything with a price."
-    : mine.length + " upcoming: " + parts.join(", ") + "." + (started[S.league] ? " " + started[S.league] + " already started and were dropped." : "");
+  const parts = [[c.both, "use the market and my record model"], [c.feed, "use the market only"], [c.model, "use the record model only"], [c.none, "have no number yet"]].filter(p => p[0]).map(p => p[0] + " " + p[1]);
+  $('#lgnote').textContent = S.league === "mine" ? "Games you added yourself."
+    : mine.length + " upcoming. " + parts.join(", ") + "." + (started[S.league] ? " " + started[S.league] + " already started and were dropped." : "");
 }
 function recText(e, i) {
   const r = (DATA.rec[e.lg] || {})[e.ab[i]];
@@ -79,49 +135,42 @@ function renderSlate() {
   $('#events').innerHTML = list.length ? list.map(e => {
     const three = e.feed && e.feed.length === 3;
     const labels = three ? [e.names[0], e.names[1], 'Draw'] : e.names;
-    const when = e.t ? new Date(ts(e.t)).toLocaleString([], { weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : 'Your event';
-    return `<article class="ev" data-id="${e.id}">
-      <header><span class="when">${esc(when)}</span><span class="tag" data-src></span>${e.site ? `<span class="muted">Neutral site: ${esc(e.site)}. No home edge applied.</span>` : ''}
-        ${three ? '' : `<label class="mine" for="ov-${e.id}">Your own % for ${esc(e.names[0])}<input id="ov-${e.id}" class="ov" inputmode="decimal" value="${esc(S.ov[e.id] || '')}" placeholder="—"></label>`}
-        ${e.custom ? `<button type="button" class="ghost" data-del="${e.id}">Remove</button>` : ''}</header>
+    const when = e.t ? new Date(ts(e.t)).toLocaleString([], { weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : 'Your game';
+    return `<article class="game" data-id="${e.id}">
+      <div class="g-head"><span class="when">${esc(when)}</span><span class="src" data-src></span>${e.site ? `<span class="small muted">at ${esc(e.site)}, neutral site</span>` : ''}
+        ${three ? '' : `<label class="mine" for="ov-${e.id}">your own % for ${esc(short(e.names[0]))}<input id="ov-${e.id}" class="ov" inputmode="decimal" value="${esc(S.ov[e.id] || '')}" placeholder="—"></label>`}
+        ${e.custom ? `<button type="button" class="ghost" data-del="${e.id}">Remove</button>` : ''}</div>
       ${labels.map((n, i) => `<div class="side" data-i="${i}">
         <div class="nm">${esc(n)}<small>${i < 2 ? esc(recText(e, i)) : ''}</small></div>
-        <div class="bar" aria-hidden="true"><i></i></div>
-        <div class="fair" data-fair></div>
-        <input id="px-${e.id}-${i}" class="px" aria-label="Book price for ${esc(n)}" placeholder="${e.px && e.px[i] ? esc(BOOK + ' ' + e.px[i]) : 'price'}" value="${esc((S.prices[e.id] || [])[i] || '')}">
-        <div class="out" data-out></div></div>`).join('')}
-      <footer data-foot></footer></article>`;
-  }).join('') : '<div class="panel muted">Nothing here yet. Add an event below.</div>';
-  $$('#events .ev').forEach(updateCard); renderPicks();
+        <div data-nl></div>
+        <label class="pxw" for="px-${e.id}-${i}">price<input id="px-${e.id}-${i}" class="px" placeholder="${e.px && e.px[i] ? esc(e.px[i]) : '—'}" value="${esc((S.prices[e.id] || [])[i] || '')}"></label>
+        <p class="say" data-say></p></div>`).join('')}
+      <p class="g-note" data-note hidden></p>
+      <details><summary>Show the math</summary><ol class="work" data-work></ol></details></article>`;
+  }).join('') : '<div class="panel muted">Nothing here yet. Add a game below.</div>';
+  $$('#events .game').forEach(updateCard); renderPicks();
 }
 function updateCard(card) {
   const e = events().find(x => x.id === card.dataset.id); if (!e) return;
-  const f = fair(e), tag = card.querySelector('[data-src]');
-  tag.textContent = f ? f.src : 'No reference'; tag.className = 'tag' + (f ? '' : ' none');
-  const decs = [];
+  const f = fair(e);
+  card.querySelector('[data-src]').textContent = f ? 'fair odds from the ' + SRC_WORDS[f.src] : 'no number yet';
   card.querySelectorAll('.side').forEach((row, i) => {
-    const pr = priceOf(e, i), dec = pr.dec; decs[i] = dec;
-    const fe = row.querySelector('[data-fair]'), out = row.querySelector('[data-out]'), bar = row.querySelector('.bar i');
-    if (!f) { fe.innerHTML = '<span class="muted">needs your %</span>'; bar.style.width = '0'; out.innerHTML = ''; return; }
-    const p = f.p[i];
-    bar.style.width = (p * 100).toFixed(1) + '%';
-    fe.innerHTML = `<b>${(p * 100).toFixed(1)}</b>fair ${Core.toAmerican(1 / p)}`;
-    if (!dec) { out.innerHTML = row.querySelector('.px').value.trim() ? '<span class="pill warn">Price not recognised</span>' : `<span class="muted">Take ${floorPrice(p)} or better</span>`; return; }
-    const edge = Core.ev(p, dec), st = stakeFor(p, dec), at = pr.typed ? '' : `<span class="muted">${esc(BOOK)} ${esc(pr.raw)}</span>`;
-    out.innerHTML = at + (isValue(p, dec)
-      ? `<span class="pill good">Value ${signed(edge)}</span><b>Bet ${money(Math.max(1, Math.round(st)))} on ${esc(i === 2 ? 'the draw' : e.names[i])}</b><button type="button" class="ghost" data-log="${i}">Log bet</button>`
-      : edge >= 0 ? `<span class="pill warn">Thin ${signed(edge)}</span><span class="muted">inside the noise</span>`
-      : `<span class="pill bad">Pass ${signed(edge)}</span>`);
+    const pr = priceOf(e, i), nl = row.querySelector('[data-nl]'), say = row.querySelector('[data-say]');
+    if (!f) { nl.innerHTML = ''; say.textContent = 'Needs a win chance. Type your own % above.'; return; }
+    const p = f.p[i], marks = i < 2 && f.model != null && f.feedH != null ? [i ? f.feedH : 1 - f.feedH, i ? f.model : 1 - f.model] : [];
+    nl.innerHTML = numberLine(p, pr.dec ? 1 / pr.dec : null, marks);
+    say.innerHTML = verdictText(e, i, p, pr);
   });
-  const bits = [];
-  if (f && f.model != null && f.feedH != null) bits.push(`${esc(e.names[1])}: market ${pct(f.feedH)}, model ${pct(f.model)}${Math.abs(f.feedH - f.model) > 0.1 ? ' - a wide gap, so check injuries and lineups before trusting the model' : ''}`);
-  else if (f && f.src === 'Model only') bits.push(`No feed number. Record model only, so treat the fair price as rough`);
-  if (decs.every(Boolean) && decs.length) { const nv = Core.devigMultiplicative(decs); bits.push(`This book: hold ${pct(Core.hold(decs))}, no-vig line ${nv.map(x => pct(x)).join(' / ')}`); }
-  card.querySelector('[data-foot]').innerHTML = bits.join(' · ') || (f ? 'Enter a price on either side.' : 'Enter your own win chance above, or both prices to see this book’s no-vig line.');
+  const note = card.querySelector('[data-note]');
+  note.hidden = !wide(f);
+  if (wide(f)) note.textContent = `The market has ${short(e.names[1])} at ${p1(f.feedH)}% and my record model has ${p1(f.model)}%. A gap that big usually means injury or lineup news the record can’t see.`;
+  const box = card.querySelector('details');
+  if (box.open || !box.dataset.done) { card.querySelector('[data-work]').innerHTML = workHTML(e, f); box.dataset.done = box.open ? '' : '1'; }
 }
+$('#events').addEventListener('toggle', ev => { const c = ev.target.closest && ev.target.closest('.game'); if (c && ev.target.open) updateCard(c); }, true);
 $('#leagues').addEventListener('click', ev => { const b = ev.target.closest('button[data-lg]'); if (!b) return; S.league = b.dataset.lg; save(); renderSlate(); });
 $('#events').addEventListener('input', ev => {
-  const card = ev.target.closest('.ev'); if (!card) return; const id = card.dataset.id;
+  const card = ev.target.closest('.game'); if (!card) return; const id = card.dataset.id;
   if (ev.target.classList.contains('ov')) S.ov[id] = ev.target.value;
   if (ev.target.classList.contains('px')) S.prices[id] = [...card.querySelectorAll('.px')].map(x => x.value);
   save(); updateCard(card); renderPicks();
@@ -130,7 +179,7 @@ $('#events').addEventListener('click', ev => {
   const del = ev.target.closest('[data-del]');
   if (del) { S.custom = S.custom.filter(c => c.id !== del.dataset.del); save(); renderSlate(); return; }
   const b = ev.target.closest('[data-log]'); if (!b) return;
-  const card = b.closest('.ev'), e = events().find(x => x.id === card.dataset.id), i = +b.dataset.log, f = fair(e);
+  const card = b.closest('.game'), e = events().find(x => x.id === card.dataset.id), i = +b.dataset.log, f = fair(e);
   const pr = priceOf(e, i), raw = pr.raw, dec = pr.dec;
   const label = i === 2 ? `Draw, ${e.names[0]} v ${e.names[1]}` : `${e.names[i]} to beat ${e.names[1 - i]}`;
   S.log.unshift({ d:new Date().toISOString().slice(0, 10), pick:label, odds:raw, stake:Math.round(stakeFor(f.p[i], dec) * 100) / 100, close:'', res:'open' });
@@ -151,7 +200,7 @@ function picks() {
       const pr = priceOf(e, i), dec = pr.dec, typed = pr.typed;
       if (!dec) return; const edge = Core.ev(p, dec);
       // skip sketchy ones: model-only, big longshots, or model/market way apart
-      if (!typed && (f.src === 'Model only' || p < 0.2 || (f.model != null && f.feedH != null && Math.abs(f.feedH - f.model) > 0.1))) return;
+      if (!typed && (f.src === 'Model only' || p < 0.2 || wide(f))) return;
       const gap = p - 1 / dec;
       if (!best || gap > best.gap) best = { e, i, p, dec, edge, gap, typed, f, raw: pr.raw };
     });
@@ -162,25 +211,33 @@ function picks() {
 function renderPicks() {
   const P = picks(), lg = k => (LEAGUES.find(l => l[0] === k) || [0, k])[1];
   $('#picks').innerHTML = P.length ? P.map((k, n) => {
-    const e = k.e, name = k.i === 2 ? "Draw" : e.names[k.i], vs = k.i === 2 ? e.names[0] + " v " + e.names[1] : "to beat " + e.names[1 - k.i];
-    const bet = isValue(k.p, k.dec), amt = bet ? Math.max(1, Math.round(stakeFor(k.p, k.dec))) : 0, floor = floorPrice(k.p);
+    const e = k.e, who = k.i === 2 ? 'the draw' : e.names[k.i], vs = k.i === 2 ? `${e.names[0]} v ${e.names[1]}` : `vs ${e.names[1 - k.i]}`;
+    const bet = isValue(k.p, k.dec), amt = bet ? Math.max(1, Math.round(stakeFor(k.p, k.dec))) : 0;
     const when = e.t ? new Date(ts(e.t)).toLocaleString([], { weekday:"short", hour:"numeric", minute:"2-digit" }) : "";
-    const wide = k.f.model != null && k.f.feedH != null && Math.abs(k.f.feedH - k.f.model) > 0.1;
-    return `<div class="pk"><div class="top"><div><div class="rk">NO. ${n + 1} · ${esc(lg(e.lg))}${when ? " · " + esc(when) : ""}</div><div class="who">${bet ? "Bet $" + amt + " on " + esc(k.i === 2 ? "the draw" : name) : "Skip " + esc(k.i === 2 ? "the draw" : name)}</div><div class="small muted">${esc(vs)}</div></div><div class="amt${bet ? "" : " no"}">${bet ? "$" + amt : "No bet"}</div></div>
-      <div class="px2">${bet ? "at " + esc(k.raw) + " or better · skip below " + floor : esc(k.typed ? "Your price" : BOOK) + " has " + esc(k.raw) + " · needs " + floor + " to be a bet"}</div>
-      <div class="meta"><span class="pill ${bet ? "good" : k.edge >= 0 ? "warn" : "bad"}">${(k.gap >= 0 ? "+" : "−") + (Math.floor(Math.abs(k.gap) * 1000) / 10).toFixed(1)} pts vs break-even</span><span class="tag">${k.typed ? "Your price" : esc(BOOK) + " price"}</span><span class="small muted">fair ${pct(k.p)} · ${esc(k.f.src)}</span></div>
-      ${wide ? '<div class="small" style="color:var(--warn)">The record model and the market are far apart here. Check injuries and lineups first.</div>' : ""}</div>`;
-  }).join("") : '<div class="panel muted" style="background:var(--sunk)">No prices are stored for the upcoming games yet. Type your book’s prices on the cards below and this list fills in.</div>';
+    const gap = (k.gap * 100).toFixed(1);
+    return `<li class="pk"><span class="n">${n + 1}.</span><div>
+        <p class="what">${bet ? `<b class="bet">Bet ${money(amt)}</b> on ${esc(who)} at ${esc(k.raw)}` : `<b>${esc(who)}</b> at ${esc(k.raw)}, <span class="muted">not quite a bet</span>`}</p>
+        <p class="ctx">${esc(vs)} · ${esc(lg(e.lg))}${when ? ' · ' + esc(when) : ''} · ${k.gap >= 0 ? gap + ' points of room' : Math.abs(gap) + ' points short'}${bet ? '' : ', needs ' + floorPrice(k.p) + ' or better'}</p></div>
+      ${numberLine(k.p, 1 / k.dec)}</li>`;
+  }).join("") : '<li class="pk"><span class="n"></span><p class="muted">No prices are stored for the upcoming games yet. Type a sportsbook’s prices on the games below and this fills in.</p></li>';
   const nb = P.filter(k => isValue(k.p, k.dec)).length;
-  $('#pk-note').textContent = !P.length ? "" : (nb ? "" : "Nothing clears the 2-point bar at these prices, so the right amount today is $0. These are the three closest. ")
-    + (nb ? "Amounts follow your Kelly multiple and bankroll, capped at your max bet of " + money(S.cap) + ". " : "")
-    + BOOK + " prices were stored at the last refresh and move all day, so check the live price before you bet. Longshots under 20% and games where the record model and the market sit more than 10 points apart are left out.";
+  $('#pk-note').textContent = !P.length ? "" : (nb ? "Amounts follow the sentence at the top, capped at " + money(S.cap) + ". " : "Nothing clears the 2-point bar right now, so the right amount to bet is $0. These are the three closest. ")
+    + BOOK + " prices are from the morning refresh and move all day, so check the live price first. Long shots under 20% and games where the market and my model disagree by 10+ points are left out.";
+  renderWorked();
 }
-
+// the How it works page walks through one real game from today's data
+function renderWorked() {
+  const box = $('#worked'); if (!box) return;
+  const e = events().find(x => { const f = fair(x); return f && f.src === 'Market + model' && priceOf(x, 0).dec && priceOf(x, 1).dec; })
+    || events().find(x => fair(x) && priceOf(x, 0).dec);
+  if (!e) { box.innerHTML = '<p class="muted">No game with a price in this morning’s data. Check back tomorrow.</p>'; return; }
+  const when = new Date(ts(e.t)).toLocaleString([], { weekday:'long', hour:'numeric', minute:'2-digit' });
+  box.innerHTML = `<h3>${esc(e.names[0])} at ${esc(e.names[1])}</h3><p class="small muted">${esc((LEAGUES.find(l => l[0] === e.lg) || [0, ''])[1])} · ${esc(when)} · uses your settings from the top of the page</p><ol class="work">${workHTML(e, fair(e))}</ol>`;
+}
 // ---- settings ----
 [['#s-bank','bank',1,1e9],['#s-kelly','kelly',0,1],['#s-max','max',0,100],['#s-cap','cap',0,1e9],['#s-feed','feed',0,100]].forEach(([sel, k, lo, hi]) => {
   const el = $(sel); el.value = S[k];
-  el.addEventListener('input', () => { const v = num(el.value, NaN); if (!(v >= lo && v <= hi)) return; S[k] = v; save(); $$('#events .ev').forEach(updateCard); renderPicks(); renderTennis(); renderLab(); });
+  el.addEventListener('input', () => { const v = num(el.value, NaN); if (!(v >= lo && v <= hi)) return; S[k] = v; save(); $$('#events .game').forEach(updateCard); renderPicks(); renderTennis(); renderLab(); });
 });
 
 // ---- odds lab ----
@@ -333,7 +390,7 @@ $('#logcopy').addEventListener('click', async () => {
 });
 
 // ---- routing ----
-const VIEWS = ['slate', 'odds-lab', 'tennis', 'bankroll', 'bet-log'];
+const VIEWS = ['slate', 'how', 'odds-lab', 'tennis', 'bankroll', 'bet-log'];
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'slate';
   VIEWS.forEach(n => $('#v-' + n).classList.toggle('on', n === v));
