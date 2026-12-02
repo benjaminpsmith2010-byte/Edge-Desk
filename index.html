@@ -14,14 +14,14 @@
 <div class="wrap">
   <header class="masthead">
     <h1>Edge Desk</h1>
-    <p class="sub">Every morning a script pulls the day's games and sportsbook prices from ESPN. This page works out how likely each side really is to win, what the price needs them to be, and whether the gap is big enough to matter. Most days it isn't.</p>
+    <p class="sub">Fair odds for today's games, pulled fresh every morning.</p>
   </header>
 
   <p class="setup" aria-label="Staking settings">
-    Pretend bankroll of $<input id="s-bank" inputmode="decimal" aria-label="Bankroll in dollars">,
-    betting <input id="s-kelly" inputmode="decimal" aria-label="Kelly multiple">× Kelly,
-    never more than <input id="s-max" inputmode="decimal" aria-label="Max stake as percent of bankroll">% or $<input id="s-cap" inputmode="decimal" aria-label="Max bet in dollars"> on one game.
-    Fair odds are <input id="s-feed" inputmode="decimal" aria-label="Market weight percent">% market, the rest my record model.
+    bankroll $<input id="s-bank" inputmode="decimal" aria-label="Bankroll in dollars">
+    <span class="sep">·</span> kelly <input id="s-kelly" inputmode="decimal" aria-label="Kelly multiple">×
+    <span class="sep">·</span> max <input id="s-max" inputmode="decimal" aria-label="Max stake as percent of bankroll">% or $<input id="s-cap" inputmode="decimal" aria-label="Max bet in dollars">
+    <span class="sep">·</span> market weight <input id="s-feed" inputmode="decimal" aria-label="Market weight percent">%
   </p>
 
   <nav class="tabs" aria-label="Views">
@@ -30,15 +30,13 @@
 
   <!-- TODAY -->
   <section class="view" id="v-slate">
-    <div class="key">
-      <div class="key-art" aria-hidden="true">
-        <div class="nl good"><i class="gap" style="left:46%;width:8%"></i><i class="be" style="left:46%"></i><i class="dot" style="left:54%"></i><span class="lab up" style="left:54%">have 54</span><span class="lab down" style="left:46%">need 46</span></div>
-      </div>
-      <p>Each line runs from 0% to 100%. The <b>dot</b> is the fair chance a side wins. The <b>tick</b> is the chance the price needs just to break even. If the dot clears the tick by 2 points or more the gap turns green and that's a bet. Anything closer is inside the error of any estimate, so it's a pass.</p>
+    <div class="key" aria-hidden="true">
+      <div class="nl good"><i class="gap" style="left:46%;width:8%"></i><i class="be" style="left:46%"></i><i class="dot" style="left:54%"></i><span class="lab up" style="left:54%">fair</span><span class="lab down" style="left:46%">break-even</span></div>
+      <p class="small muted">green = fair beats break-even by 2+ pts</p>
     </div>
 
     <div class="picks">
-      <h2>Closest to a bet right now</h2>
+      <h2>Best prices today</h2>
       <ol id="picks" class="pk-list"></ol>
       <p class="small muted" id="pk-note"></p>
     </div>
@@ -48,7 +46,7 @@
     <div id="events" class="games"></div>
 
     <details class="panel addev">
-      <summary>Add a game that isn't on the list</summary>
+      <summary>+ add a game</summary>
       <form id="addev" class="grid cols">
         <label class="field" for="ae-a">Side A<input id="ae-a" placeholder="Sabalenka"></label>
         <label class="field" for="ae-b">Side B<input id="ae-b" placeholder="Swiatek"></label>
@@ -60,55 +58,41 @@
 
   <!-- HOW IT WORKS -->
   <section class="view prose" id="v-how">
-    <p class="lede">Everything on the Today page comes from six formulas. Here they are, in the order the page uses them, then one real game from this morning worked all the way through.</p>
+    <h2>Price → break-even</h2>
+    <div class="eq">$$d = 1 + \frac{A}{100}\ \ (A > 0) \qquad d = 1 + \frac{100}{|A|}\ \ (A < 0) \qquad p_{\text{be}} = \frac{1}{d}$$</div>
+    <p>−110 → <span class="m">d</span> = 1.909 → need 52.4%.</p>
 
-    <h2>1. A price is a probability in disguise</h2>
-    <p>American odds turn into decimal odds <span class="m">d</span>, which is what a $1 bet pays back if it wins:</p>
-    <div class="eq">$$d = 1 + \frac{A}{100}\ \ (A > 0) \qquad d = 1 + \frac{100}{|A|}\ \ (A < 0)$$</div>
-    <p>To break even you have to win often enough that the average payback is $1, so the break-even chance is just</p>
-    <div class="eq">$$p_{\text{break-even}} = \frac{1}{d}$$</div>
-    <p>At −110, <span class="m">d</span> = 1.909 and you need to win 52.4% of the time. That's why −110 on both sides of a coin flip is a losing bet.</p>
-
-    <h2>2. Taking the book's cut out</h2>
-    <p>Add up both sides' break-even chances and you get more than 100%. The extra is the sportsbook's margin. I scale it back down so the two sides add to 100%:</p>
+    <h2>Remove the book's cut</h2>
     <div class="eq">$$p_i = \frac{1/d_i}{\sum_j 1/d_j}$$</div>
-    <p>The Odds lab also has the power method, which raises each side to a power <span class="m">k</span> instead and takes more of the cut from the long shot. Books tend to shade long shots more, so it's usually a little more accurate.</p>
+    <p>Odds lab also has the power method (takes more off the long shot).</p>
 
-    <h2>3. A rating from nothing but the record</h2>
-    <p>A 3–0 team isn't a 100% team. So before I use a record I add <span class="m">k</span> fake games at .500 (11 for the NFL, 12 for the NBA). Bigger <span class="m">k</span> means I trust the record less.</p>
-    <div class="eq">$$r = \frac{W + \tfrac12 T + \tfrac{k}{2}}{G + k} \qquad s = \ln\frac{r}{1-r}$$</div>
-    <p>Then the home team's chance is a logistic curve on the difference in strength, plus a home edge <span class="m">h</span> (0.18 in the NFL, 0.22 in the NBA, zero at a neutral site):</p>
-    <div class="eq">$$P(\text{home wins}) = \frac{1}{1 + e^{-(s_H - s_A + h)}}$$</div>
-    <p>It knows nothing about injuries, rest or who's starting. When it disagrees with the market by more than 10 points, the market is almost always the one that's right, so the page flags it and leaves it out of the picks.</p>
+    <h2>Record model</h2>
+    <div class="eq">$$r = \frac{W + \tfrac12 T + \tfrac{k}{2}}{G + k} \qquad s = \ln\frac{r}{1-r} \qquad P(\text{home}) = \frac{1}{1 + e^{-(s_H - s_A + h)}}$$</div>
+    <p><span class="m">k</span> = 11 NFL, 12 NBA. <span class="m">h</span> = 0.18 NFL, 0.22 NBA, 0 at a neutral site. Doesn't know about injuries or rest.</p>
 
-    <h2>4. Mixing the market and the model</h2>
-    <p>The market number is the average of ESPN's matchup predictor and the sportsbook line with the cut removed. I mix it with the record model in log-odds, not in plain percentages, so a 90% and a 60% don't just average to 75%:</p>
-    <div class="eq">$$\operatorname{logit}(p) = w \cdot \operatorname{logit}(p_{\text{market}}) + (1-w)\cdot\operatorname{logit}(p_{\text{model}}) \qquad \operatorname{logit}(x) = \ln\frac{x}{1-x}$$</div>
-    <p>The <span class="m">w</span> is the market weight in the sentence at the top of the page.</p>
+    <h2>Blend</h2>
+    <div class="eq">$$\operatorname{logit}(p) = w\,\operatorname{logit}(p_{\text{mkt}}) + (1-w)\,\operatorname{logit}(p_{\text{model}})$$</div>
+    <p>Market = average of ESPN's predictor and the line with the cut removed. <span class="m">w</span> = market weight.</p>
 
-    <h2>5. Edge</h2>
-    <p>With a fair chance <span class="m">p</span> and a price <span class="m">d</span>, the expected profit on $1 is</p>
-    <div class="eq">$$\text{EV} = p\,d - 1$$</div>
-    <p>I only call something a bet when <span class="m">p − 1/d ≥ 0.02</span>. The 2-point bar is a judgment call: my fair numbers are estimates, and a smaller gap could easily be my error and not the book's.</p>
+    <h2>Edge</h2>
+    <div class="eq">$$\text{EV} = p\,d - 1 \qquad \text{bet only if } p - \tfrac{1}{d} \ge 0.02$$</div>
 
-    <h2>6. How much</h2>
-    <p>The Kelly criterion gives the share of bankroll that grows it fastest if <span class="m">p</span> is exactly right:</p>
-    <div class="eq">$$f^{*} = \frac{p\,d - 1}{d - 1}$$</div>
-    <p><span class="m">p</span> is never exactly right, and betting full Kelly on an overestimate is how bankrolls die (the Bankroll tab shows this). So I bet a fraction of it and cap it at a max percent and a max dollar amount.</p>
+    <h2>Stake</h2>
+    <div class="eq">$$f^{*} = \frac{p\,d - 1}{d - 1} \qquad \text{stake} = \min\!\big(m f^{*},\ \text{max}\%\big) \times \text{bankroll}$$</div>
+    <p>Then capped at the max bet.</p>
 
-    <h2>Worked example from this morning</h2>
-    <div id="worked" class="panel"></div>
-
-    <h2>Tennis, briefly</h2>
-    <p>If a server wins each point with chance <span class="m">p</span> (and <span class="m">q = 1 − p</span>), the chance they hold serve is</p>
+    <h2>Tennis: hold serve</h2>
     <div class="eq">$$P(\text{hold}) = p^4\left(1 + 4q + 10q^2\right) + 20\,(pq)^3\,\frac{p^2}{1 - 2pq}$$</div>
-    <p>The first part is winning to love, 15 or 30. The second is reaching deuce (20 ways to get to 3–3) and then winning two in a row before losing two. Tiebreaks, sets and matches are the same idea one level up. The code is a recursion in <code>js/core.js</code>.</p>
+    <p>Same idea for tiebreaks, sets and the match. See <code>js/core.js</code>.</p>
+
+    <h2>Example from today</h2>
+    <div id="worked" class="panel"></div>
   </section>
 
   <!-- ODDS LAB -->
   <section class="view" id="v-odds-lab">
-    <p class="lede">Type in the same game from a few different sportsbooks. The lab takes each book's cut out, averages what's left into one consensus line, finds the best price on each side, and checks whether the best prices together guarantee a profit (an arbitrage). American (−110, +145) or decimal (1.91) both work.</p>
-    <div class="banner" id="labex">These are made-up example prices. Replace them with real ones.</div>
+    <p class="lede">Same game, several books. Removes each cut, averages them, finds the best price, checks for arbitrage.</p>
+    <div class="banner" id="labex">Example prices. Replace with real ones.</div>
     <div class="panel tblwrap">
       <table id="labtbl"></table>
       <div class="row-ctl">
@@ -123,7 +107,7 @@
 
   <!-- TENNIS -->
   <section class="view" id="v-tennis">
-    <p class="lede">Tennis can be priced from one number per player: the share of points they win on their own serve. From that I work out the chance of holding serve, then a tiebreak, a set and the match, before the match or from any live score. Use serve-points-won on the right surface if you can find it.</p>
+    <p class="lede">Match odds from each player's serve points won %. Works from any live score.</p>
     <div class="panel grid cols" id="tn-form">
       <label class="field" for="tn-a">Player A<input id="tn-a" value="Player A"></label>
       <label class="field" for="tn-pa">A serve points won (%)<input id="tn-pa" inputmode="decimal" value="64"></label>
@@ -136,14 +120,14 @@
       <label class="field" for="tn-oa">Book price on A<input id="tn-oa" placeholder="-150"></label>
       <label class="field" for="tn-ob">Book price on B<input id="tn-ob" placeholder="+130"></label>
     </div>
-    <div class="banner">The starting numbers are placeholders, not real players. The model treats every point on a player's serve as equally likely to be won, with a tiebreak at 6–6 in every set.</div>
+    <div class="banner">Placeholder players. Assumes every serve point is equally likely, tiebreak at 6–6.</div>
     <div id="tnout" class="grid cols"></div>
     <div id="tnbet" class="grid"></div>
   </section>
 
   <!-- BANKROLL -->
   <section class="view" id="v-bankroll">
-    <p class="lede">The same bet placed hundreds of times, 2,000 simulated seasons. You size bets using the win rate you <i>think</i> you have, but the results come from the win rate you <i>really</i> have. Set them 2 points apart and watch what happens.</p>
+    <p class="lede">2,000 simulated seasons. Stakes use the win rate you think you have, results use the real one.</p>
     <div class="panel grid cols">
       <label class="field" for="bk-start">Starting bankroll ($)<input id="bk-start" inputmode="decimal"></label>
       <label class="field" for="bk-n">Number of bets<input id="bk-n" inputmode="numeric" value="500"></label>
@@ -156,14 +140,14 @@
     <div class="panel">
       <h3 id="bktitle">Bankroll over time</h3>
       <canvas id="bkchart" role="img" aria-label="Fan chart of simulated bankroll over the run of bets"></canvas>
-      <p class="small muted">The dark band holds the middle half of the simulated seasons and the light band the middle 90%. The line is the median season. The dashed line is where you started.</p>
+      <p class="small muted">Bands: middle 50% and 90% of seasons. Line: median. Dashed: start.</p>
     </div>
     <div id="bktiles" class="grid cols"></div>
   </section>
 
   <!-- BET LOG -->
   <section class="view" id="v-bet-log">
-    <p class="lede">Write down every pick, then add the price it closed at once the game starts. If your prices beat the closing prices on average, that's the best early sign the picks are actually good. Profit takes hundreds of bets to stop being luck. Closing line value shows up much sooner.</p>
+    <p class="lede">Log picks and closing prices. Beating the close is the early sign of an edge.</p>
     <div id="lgtiles" class="grid cols"></div>
     <div class="panel">
       <form id="logform" class="grid cols">
@@ -178,10 +162,10 @@
     <div class="row-ctl">
       <button id="logcopy" type="button">Copy log as CSV</button><span id="logmsg" class="small muted"></span>
     </div>
-    <p class="small muted">The log only lives in this browser. Copy the CSV now and then to keep a backup.</p>
+    <p class="small muted">Saved in this browser only.</p>
   </section>
 
-  <footer class="page"><b id="pulled"></b> Schedules, records, ESPN's win probabilities and moneylines come from ESPN's public scoreboard. Games drop off once they start. <span id="pxsrc"></span> This is a math project, not betting advice. Books keep a cut of every bet and most bettors lose over time. Built by Ben Smith · <a href="https://github.com/benjaminpsmith2010-byte/Edge-Desk">code on GitHub</a></footer>
+  <footer class="page"><b id="pulled"></b> Data: ESPN. <span id="pxsrc"></span> Not betting advice. Ben Smith · <a href="https://github.com/benjaminpsmith2010-byte/Edge-Desk">GitHub</a></footer>
 </div>
 
 <script src="js/core.js"></script>
