@@ -156,3 +156,7 @@ footer.page{font-size:13.5px;color:var(--muted);max-width:80ch;border-top:1px so
 
 .setup .sep{margin:0 6px;opacity:.5}
 .prose h2{margin-top:10px;font-size:20px}
+
+/* research data tab */
+.dl{margin:8px 0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+#rs-verdict:empty{display:none}

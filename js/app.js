@@ -1,5 +1,5 @@
 const MODEL = Core.MODEL;
-const LEAGUES = [["nfl","NFL"],["nba","NBA"],["wnba","WNBA"],["nhl","NHL"],["epl","Premier League"],["ncaam","Men’s college hoops"],["ncaaw","Women’s college hoops"],["tennis","Tennis"],["ufc","UFC"],["mine","Mine"]];
+const LEAGUES = [["nfl","NFL"],["nba","NBA"],["wnba","WNBA"],["nhl","NHL"],["epl","Premier League"],["ncaam","Men’s college hoops"],["ncaaw","Women’s college hoops"],["ufc","UFC"],["mine","Mine"]];
 const ts = t => Date.parse(t.length === 17 ? t.replace("Z", ":00Z") : t);
 
 // ---- state ----
@@ -15,6 +15,7 @@ const money = v => (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString(undefined
 const signed = (p, d = 1) => (p >= 0 ? '+' : '−') + Math.abs(p * 100).toFixed(d) + '%';
 
 let started = {};
+var RS = null, RS_LOADING = false;   // research tab data, loaded the first time the tab opens
 function events() {
   const all = DATA.events.map(r => ({ id:[r[0], r[1], r[3] || r[2], r[5] || r[4]].join("|"), lg:r[0], t:r[1], names:[r[2], r[4]], ab:[r[3], r[5]],
     feed: r[6] != null ? [r[6], r[7], r[8]].filter(x => x != null).map(x => x / 100) : null,
@@ -77,7 +78,7 @@ function verdictText(e, i, p, pr) {
   const who = i === 2 ? 'draw' : e.names[i];
   if (!pr.dec) return pr.raw ? 'can’t read that price' : `fair ${Core.toAmerican(1 / p)} · bet at ${floorPrice(p)} or better`;
   const be = 1 / pr.dec, gap = (p - be) * 100, src = pr.typed ? '' : `${esc(BOOK)} ${esc(pr.raw)} · `;
-  if (isValue(p, pr.dec)) return `${src}+${gap.toFixed(1)} pts → <b class="bet">bet ${money(Math.max(1, Math.round(stakeFor(p, pr.dec))))}</b> <button type="button" class="ghost" data-log="${i}" aria-label="Log bet on ${esc(who)}">log</button>`;
+  if (isValue(p, pr.dec)) return `${src}+${gap.toFixed(1)} pts → <b class="bet">bet ${money(Math.max(1, Math.round(stakeFor(p, pr.dec))))}</b>`;
   return `${src}${gap >= 0 ? '+' : '−'}${Math.abs(gap).toFixed(1)} pts → <b class="pass">pass</b>`;
 }
 
@@ -172,13 +173,7 @@ $('#events').addEventListener('input', ev => {
 });
 $('#events').addEventListener('click', ev => {
   const del = ev.target.closest('[data-del]');
-  if (del) { S.custom = S.custom.filter(c => c.id !== del.dataset.del); save(); renderSlate(); return; }
-  const b = ev.target.closest('[data-log]'); if (!b) return;
-  const card = b.closest('.game'), e = events().find(x => x.id === card.dataset.id), i = +b.dataset.log, f = fair(e);
-  const pr = priceOf(e, i), raw = pr.raw, dec = pr.dec;
-  const label = i === 2 ? `Draw, ${e.names[0]} v ${e.names[1]}` : `${e.names[i]} to beat ${e.names[1 - i]}`;
-  S.log.unshift({ d:new Date().toISOString().slice(0, 10), pick:label, odds:raw, stake:Math.round(stakeFor(f.p[i], dec) * 100) / 100, close:'', res:'open' });
-  save(); b.textContent = 'Logged'; b.disabled = true; renderLog();
+  if (del) { S.custom = S.custom.filter(c => c.id !== del.dataset.del); save(); renderSlate(); }
 });
 $('#addev').addEventListener('submit', ev => {
   ev.preventDefault(); const a = $('#ae-a').value.trim(), b = $('#ae-b').value.trim(); if (!a || !b) return;
@@ -261,7 +256,7 @@ function renderWorked() {
 // ---- settings ----
 [['#s-bank','bank',1,1e9],['#s-kelly','kelly',0,1],['#s-max','max',0,100],['#s-cap','cap',0,1e9],['#s-feed','feed',0,100]].forEach(([sel, k, lo, hi]) => {
   const el = $(sel); el.value = S[k];
-  el.addEventListener('input', () => { const v = num(el.value, NaN); if (!(v >= lo && v <= hi)) return; S[k] = v; save(); $$('#events .game').forEach(updateCard); renderPicks(); renderTennis(); renderLab(); });
+  el.addEventListener('input', () => { const v = num(el.value, NaN); if (!(v >= lo && v <= hi)) return; S[k] = v; save(); $$('#events .game').forEach(updateCard); renderPicks(); renderLab(); });
 });
 
 // ---- odds lab ----
@@ -308,28 +303,6 @@ $('#labtbl').addEventListener('input', ev => {
 $('#lab-method').addEventListener('change', renderLab); $('#lab-total').addEventListener('input', renderLab);
 $('#lab-clear').addEventListener('click', () => { S.lab.px = S.lab.px.map(r => r.map(() => '')); S.lab.example = false; save(); renderLabTable(); renderLab(); });
 
-// ---- tennis ----
-function renderTennis() {
-  const g = id => $('#' + id).value, a = num(g('tn-pa'), NaN) / 100, b = num(g('tn-pb'), NaN) / 100, bo = +g('tn-bo');
-  const need = (bo + 1) / 2, sa = Math.round(num(g('tn-sa'), 0)), sb = Math.round(num(g('tn-sb'), 0)), ga = Math.round(num(g('tn-ga'), 0)), gb = Math.round(num(g('tn-gb'), 0));
-  const A = g('tn-a') || 'Player A', B = g('tn-b') || 'Player B';
-  let err = '';
-  if (!(a > 0.3 && a < 0.95 && b > 0.3 && b < 0.95)) err = 'Serve points won should be between 30 and 95 for each player.';
-  else if (sa < 0 || sb < 0 || sa >= need || sb >= need) err = `Sets must be below ${need} each while the match is live.`;
-  else if (ga < 0 || gb < 0 || ga > 6 || gb > 6 || (ga === 6 && gb < 5) || (gb === 6 && ga < 5)) err = 'Games this set must be a live score, from 0–0 up to 6–6.';
-  if (err) { $('#tnout').innerHTML = `<div class="panel neg" style="grid-column:1/-1">${err}</div>`; $('#tnbet').innerHTML = ''; return; }
-  const r = Core.matchWin(a, b, bo, { sa, sb, ga, gb, aServes: g('tn-srv') === 'a' }), p = r.match;
-  const tile = (l, v, s) => `<div class="tile"><span>${esc(l)}</span><b>${v}</b><div class="small muted">${s}</div></div>`;
-  $('#tnout').innerHTML = tile(A + ' wins match', pct(p), 'fair ' + Core.toAmerican(1 / p)) + tile(B + ' wins match', pct(1 - p), 'fair ' + Core.toAmerican(1 / (1 - p)))
-    + tile(A + ' holds serve', pct(r.holdA), 'per service game') + tile(B + ' holds serve', pct(r.holdB), 'per service game') + tile(A + ' wins a fresh set', pct(r.set), 'from 0–0');
-  $('#tnbet').innerHTML = [[A, p, g('tn-oa')], [B, 1 - p, g('tn-ob')]].map(([n, q, raw]) => {
-    const d = Core.parseOdds(raw); if (!d) return '';
-    const e = Core.ev(q, d);
-    return `<div class="verdict ${isValue(q, d) ? 'good' : ''}"><b>${esc(n)} at ${esc(raw)}:</b> edge ${signed(e)}. ${isValue(q, d) ? 'Stake ' + money(stakeFor(q, d)) + ' at your settings.' : e >= 0 ? 'Too thin to act on.' : 'Pass.'}</div>`;
-  }).join('');
-}
-$('#tn-form').addEventListener('input', renderTennis);
-
 // ---- bankroll ----
 let lastSim = null;
 function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
@@ -375,59 +348,22 @@ window.addEventListener('resize', drawBank);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawBank);
 new MutationObserver(drawBank).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
 
-// ---- bet log ----
-function pl(b) { const d = Core.parseOdds(b.odds), s = num(b.stake, 0); return b.res === 'win' ? s * (d - 1) : b.res === 'loss' ? -s : 0; }
-function renderLog() {
-  const settled = S.log.filter(b => b.res === 'win' || b.res === 'loss' || b.res === 'push'), staked = settled.reduce((a, b) => a + num(b.stake, 0), 0), profit = settled.reduce((a, b) => a + pl(b), 0);
-  const clvs = S.log.map(b => { const d = Core.parseOdds(b.odds), c = Core.parseOdds(b.close); return d && c ? d / c - 1 : null; }).filter(v => v != null);
-  const clv = clvs.length ? clvs.reduce((a, b) => a + b, 0) / clvs.length : null;
-  const w = settled.filter(b => b.res === 'win').length, l = settled.filter(b => b.res === 'loss').length;
-  const tile = (t, v, s, c = '') => `<div class="tile"><span>${t}</span><b class="${c}">${v}</b><div class="small muted">${s}</div></div>`;
-  $('#lgtiles').innerHTML = tile('Profit', settled.length ? money(profit) : '—', `${settled.length} settled, ${S.log.length - settled.length} open`, profit > 0 ? 'pos' : profit < 0 ? 'neg' : '')
-    + tile('Return on stakes', staked ? signed(profit / staked) : '—', staked ? money(staked) + ' staked' : 'no settled bets yet', profit > 0 ? 'pos' : profit < 0 ? 'neg' : '')
-    + tile('Record', settled.length ? `${w}–${l}` : '—', 'wins–losses')
-    + tile('Closing line value', clv == null ? '—' : signed(clv, 2), clv == null ? 'add closing prices to see it' : `average over ${clvs.length} bet${clvs.length > 1 ? 's' : ''}`, clv > 0 ? 'pos' : clv < 0 ? 'neg' : '');
-  $('#logtbl').innerHTML = S.log.length ? `<thead><tr><th>Date</th><th>Pick</th><th>Price</th><th>Stake</th><th>Closing price</th><th>Beat close</th><th>Result</th><th>Profit</th><th></th></tr></thead><tbody>
-    ${S.log.map((b, i) => { const d = Core.parseOdds(b.odds), c = Core.parseOdds(b.close), v = d && c ? d / c - 1 : null, p = pl(b);
-      return `<tr><td>${esc(b.d)}</td><td class="txt">${esc(b.pick)}</td><td>${esc(b.odds)}</td><td>${money(num(b.stake, 0))}</td>
-        <td><input id="lc-${i}" data-close="${i}" value="${esc(b.close)}" placeholder="—" aria-label="Closing price"></td><td class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${v == null ? '—' : signed(v, 2)}</td>
-        <td><select id="lr-${i}" data-res="${i}" aria-label="Result" style="font-family:var(--body)">${['open', 'win', 'loss', 'push'].map(r => `<option${b.res === r ? ' selected' : ''}>${r}</option>`).join('')}</select></td>
-        <td class="${p > 0 ? 'pos' : p < 0 ? 'neg' : ''}">${b.res === 'open' ? '—' : money(p)}</td><td><button type="button" class="ghost" data-rm="${i}" aria-label="Delete bet">Delete</button></td></tr>`; }).join('')}</tbody>`
-    : '<tbody><tr><td class="txt muted">No bets yet. Add one above, or press Log bet on a value price in the slate.</td></tr></tbody>';
-}
-$('#logform').addEventListener('submit', ev => {
-  ev.preventDefault(); const odds = $('#lf-odds').value.trim(), stake = num($('#lf-stake').value, NaN);
-  if (!Core.parseOdds(odds)) { $('#logerr').textContent = 'Price not recognised. Use -110, +145 or 1.91.'; return; }
-  if (!(stake > 0)) { $('#logerr').textContent = 'Stake must be a positive amount.'; return; }
-  $('#logerr').textContent = ''; S.log.unshift({ d:new Date().toISOString().slice(0, 10), pick:$('#lf-pick').value.trim(), odds, stake, close:'', res:'open' }); save(); ev.target.reset(); renderLog();
-});
-$('#logtbl').addEventListener('change', ev => { const t = ev.target;
-  if (t.dataset.close != null) S.log[+t.dataset.close].close = t.value.trim();
-  if (t.dataset.res != null) S.log[+t.dataset.res].res = t.value;
-  save(); renderLog(); });
-$('#logtbl').addEventListener('click', ev => { const b = ev.target.closest('[data-rm]'); if (!b) return; S.log.splice(+b.dataset.rm, 1); save(); renderLog(); });
-$('#logcopy').addEventListener('click', async () => {
-  const q = s => '"' + String(s).replace(/"/g, '""') + '"';
-  const csv = ['date,pick,price,stake,closing_price,result,profit'].concat(S.log.map(b => [b.d, q(b.pick), b.odds, b.stake, b.close, b.res, b.res === 'open' ? '' : pl(b).toFixed(2)].join(','))).join('\n');
-  try { await navigator.clipboard.writeText(csv); $('#logmsg').textContent = `Copied ${S.log.length} bet${S.log.length === 1 ? '' : 's'}.`; }
-  catch (e) { $('#logmsg').textContent = 'Copy was blocked by the browser.'; }
-});
-
 // ---- routing ----
-const VIEWS = ['slate', 'how', 'odds-lab', 'tennis', 'bankroll', 'bet-log'];
+const VIEWS = ['slate', 'research', 'how', 'odds-lab', 'bankroll'];
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'slate';
   VIEWS.forEach(n => $('#v-' + n).classList.toggle('on', n === v));
   $$('nav.tabs a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (v === 'bankroll') drawBank();
+  if (v === 'research') loadResearch();
 }
 window.addEventListener('hashchange', route);
 { const p = ts(DATA.pulled), old = Date.now() - p > 36 * 3600e3;
   $('#pulled').textContent = "Data pulled " + new Date(p).toLocaleString([], { weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit" }) + "." + (old ? " That is more than a day old, so prices and records may have moved." : ""); }
-if (DATA.prices) $('#pxsrc').textContent = "Stored " + BOOK + " prices: " + ["nfl","nba","wnba","nhl","epl","ncaam","ncaaw","tennis","ufc"].filter(k => DATA.prices[k]).map(k => (LEAGUES.find(l => l[0] === k) || [0, k])[1] + " from " + DATA.prices[k]).join("; ") + ".";
+if (DATA.prices) $('#pxsrc').textContent = "Stored " + BOOK + " prices: " + ["nfl","nba","wnba","nhl","epl","ncaam","ncaaw","ufc"].filter(k => DATA.prices[k]).map(k => (LEAGUES.find(l => l[0] === k) || [0, k])[1] + " from " + DATA.prices[k]).join("; ") + ".";
 setInterval(() => { if (!document.activeElement || !document.activeElement.closest("#events")) renderSlate(); }, 5 * 60e3);
 $('#bk-start').value = S.bank;
-renderSlate(); renderLabTable(); renderLab(); renderTennis(); renderBank(); renderLog(); route();
+renderSlate(); renderLabTable(); renderLab(); renderBank(); route();
 
 // ---- research results so far (data/*.json, written by the refresh) ----
 (async function researchResult() {
@@ -444,3 +380,64 @@ renderSlate(); renderLabTable(); renderLab(); renderTennis(); renderBank(); rend
   const win = +b[2] < +b[0] ? 'So far the blend beats the market: the model is adding something.' : 'So far the market wins: the model hasn\u2019t added anything the closing line didn\u2019t already know.';
   el.innerHTML = `<b>${g.length.toLocaleString()} games this season.</b> Brier score (lower is better, 0.250 = always guessing 50/50): market <b>${b[0]}</b>, my model <b>${b[1]}</b>, ${Math.round(w * 100)}/${Math.round((1 - w) * 100)} blend <b>${b[2]}</b>. ${win}`;
 })();
+
+// ---- research data tab (men's college basketball). reads data/research-summary.json ----
+function loadResearch() {
+  if (RS) { drawCal(); return; }
+  if (RS_LOADING) return; RS_LOADING = true;
+  fetch('data/research-summary.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
+    RS = d; RS_LOADING = false;
+    if (!d) { $('#rs-tiles').innerHTML = '<div class="panel muted">Research data not built yet.</div>'; return; }
+    renderResearch();
+  }).catch(() => { RS_LOADING = false; $('#rs-tiles').innerHTML = '<div class="panel muted">Couldn’t load the research data.</div>'; });
+}
+function renderResearch() {
+  const d = RS, T = d.total, f3 = x => x == null ? '—' : x.toFixed(3);
+  const tile = (l, v, s, c = '') => `<div class="tile"><span>${l}</span><b class="${c}">${v}</b><div class="small muted">${s}</div></div>`;
+  $('#rs-tiles').innerHTML = tile('Games in the dataset', T.games.toLocaleString(), d.seasons.length + ' seasons, closing line + result')
+    + tile('Market (closing line)', f3(T.market), 'Brier score, lower is better', 'pos')
+    + tile('My model (V1)', f3(T.model), 'team records only')
+    + tile(Math.round(Core.DEFAULT_MARKET_WEIGHT * 100) + '/' + Math.round((1 - Core.DEFAULT_MARKET_WEIGHT) * 100) + ' blend', f3(T.blend), T.blend < T.market ? 'beats the market' : 'worse than the market alone', T.blend < T.market ? 'pos' : 'neg')
+    + tile('Logged live right now', d.live_logged.toLocaleString(), 'forecasts saved before tipoff');
+  $('#rs-verdict').innerHTML = T.blend < T.market
+    ? '<b>So far the model adds something:</b> blending it in beats the closing line.'
+    : `<b>The market wins in every season.</b> Mixing the record model into the closing line makes the forecast worse, not better. Next: a better model (V2), frozen Feb 14 and tested on the rest of this season.`;
+  $('#rs-seasons').innerHTML = `<thead><tr><th>Season</th><th>Games</th><th>Market</th><th>Model V1</th><th>Blend</th><th>Winner</th></tr></thead><tbody>${d.seasons.map(s =>
+    `<tr><td class="txt">${esc(s.label)}</td><td>${s.games.toLocaleString()}</td><td>${f3(s.market)}</td><td>${f3(s.model)}</td><td>${f3(s.blend)}</td><td class="txt ${s.blend < s.market ? 'pos' : ''}">${s.blend < s.market ? 'blend' : 'market'}</td></tr>`).join('')}</tbody>`;
+  const p0 = x => x == null ? '<span class="muted">—</span>' : Math.round(x * 100) + '%';
+  const when = t => new Date(ts(t)).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  $('#rs-tonight').innerHTML = d.tonight.length ? `<thead><tr><th>Tipoff</th><th>Game</th><th>Market</th><th>ESPN</th><th>Model</th><th>Blend</th></tr></thead><tbody>${d.tonight.map(g =>
+    `<tr><td>${when(g.t)}</td><td class="txt">${esc(g.away)} at ${esc(g.home)}</td><td>${g.market == null ? '<span class="muted">no line yet</span>' : p0(g.market)}</td><td>${p0(g.espn)}</td><td>${p0(g.model)}</td><td>${p0(g.blend)}</td></tr>`).join('')}</tbody>`
+    : '<tbody><tr><td class="txt muted">No upcoming games logged right now.</td></tr></tbody>';
+  $('#rs-latest').innerHTML = `<thead><tr><th>Date</th><th>Game</th><th>Final</th><th>Market</th><th>Model</th><th>Closer</th></tr></thead><tbody>${d.latest.map(g => {
+    const em = Math.abs(g.market - g.home_win), ed = Math.abs(g.model - g.home_win);
+    return `<tr><td>${new Date(ts(g.t)).toLocaleDateString([], { month: 'short', day: 'numeric' })}</td><td class="txt">${esc(g.away)} at ${esc(g.home)}</td><td>${esc(g.score)}</td><td>${p0(g.market)}</td><td>${p0(g.model)}</td><td class="txt ${ed < em ? 'pos' : ''}">${ed < em ? 'model' : 'market'}</td></tr>`; }).join('')}</tbody>`;
+  $('#rs-built').textContent = 'Built ' + new Date(ts(d.built_utc)).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '. ' + d.method_note;
+  drawCal();
+}
+// calibration: does a team the market makes an X% favourite really win X% of the time?
+function drawCal() {
+  if (!RS) return;
+  const method = $('#rs-method').value, B = RS.calibration[method] || [];
+  const c = $('#rs-cal'), dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight; if (!W) return;
+  c.width = W * dpr; c.height = H * dpr; const x = c.getContext('2d'); x.scale(dpr, dpr); x.clearRect(0, 0, W, H);
+  const m = { l: 52, r: 16, t: 12, b: 34 }, ink = css('--ink'), muted = css('--muted'), line = css('--line'), pen = css('--pen');
+  const X = p => m.l + (W - m.l - m.r) * (p - 0.5) / 0.5, Y = p => H - m.b - (H - m.t - m.b) * (p - 0.5) / 0.5;
+  x.font = '12px ' + css('--mono'); x.fillStyle = muted;
+  [0.5, 0.6, 0.7, 0.8, 0.9, 1].forEach(v => {
+    x.strokeStyle = line; x.lineWidth = 1; x.beginPath(); x.moveTo(m.l, Y(v)); x.lineTo(W - m.r, Y(v)); x.stroke();
+    x.textAlign = 'right'; x.textBaseline = 'middle'; x.fillText(Math.round(v * 100) + '%', m.l - 8, Y(v));
+    x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText(Math.round(v * 100) + '%', X(v), H - m.b + 8);
+  });
+  x.setLineDash([4, 4]); x.strokeStyle = muted; x.beginPath(); x.moveTo(X(0.5), Y(0.5)); x.lineTo(X(1), Y(1)); x.stroke(); x.setLineDash([]);
+  x.strokeStyle = pen; x.lineWidth = 2; x.lineJoin = 'round'; x.beginPath(); B.forEach((b, i) => x[i ? 'lineTo' : 'moveTo'](X(b.expected), Y(b.won))); x.stroke();
+  const maxN = Math.max(...B.map(b => b.n));
+  B.forEach(b => { x.fillStyle = pen; x.beginPath(); x.arc(X(b.expected), Y(b.won), 3 + 6 * Math.sqrt(b.n / maxN), 0, 7); x.fill(); });
+  x.fillStyle = muted; x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText('perfectly calibrated', X(0.8), Y(0.74));
+  $('#rs-caltbl').innerHTML = `<thead><tr><th>Market made them</th><th>Games</th><th>Expected to win</th><th>Actually won</th><th>Gap</th></tr></thead><tbody>${B.map(b => {
+    const gap = (b.won - b.expected) * 100;
+    return `<tr><td>${Math.round(b.lo * 100)}–${Math.round(b.hi * 100)}% favourites</td><td>${b.n.toLocaleString()}</td><td>${(b.expected * 100).toFixed(1)}%</td><td>${(b.won * 100).toFixed(1)}%</td><td class="${Math.abs(gap) >= 1.5 ? (gap > 0 ? 'pos' : 'neg') : ''}">${gap >= 0 ? '+' : '−'}${Math.abs(gap).toFixed(1)} pts</td></tr>`; }).join('')}</tbody>`;
+}
+$('#rs-method').addEventListener('change', drawCal);
+window.addEventListener('resize', drawCal);
+new MutationObserver(drawCal).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

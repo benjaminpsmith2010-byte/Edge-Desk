@@ -22,6 +22,8 @@ close(C.matchup(0, 0, 0), 0.5);
 
 // tennis: equal servers should be a coin flip, better server should be favored
 close(C.matchWin(0.62, 0.62, 3).match, 0.5);
+{ const sh = C.devigShin([C.parseOdds('-395'), C.parseOdds('+310')]); close(sh[0] + sh[1], 1);
+  const pr = C.devigMultiplicative([C.parseOdds('-395'), C.parseOdds('+310')]); assert(sh[0] > pr[0] && sh[1] < pr[1]); }
 assert(C.matchWin(0.66, 0.6, 3).match > 0.5);
 // up 5-0 in the third set... should be close to a lock
 assert(C.matchWin(0.62, 0.62, 3, { sa: 1, sb: 1, ga: 5, gb: 0 }).match > 0.95);

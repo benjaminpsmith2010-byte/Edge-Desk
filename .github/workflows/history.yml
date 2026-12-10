@@ -24,9 +24,10 @@ jobs:
       - run: node scripts/backfill.js 20231101 20240410 ncaam-2024
       - run: node scripts/backfill.js 20241101 20250410 ncaam-2025
       - run: node scripts/backfill.js 20251101 20260410 ncaam-2026
+      - run: node scripts/summary.js
       - name: commit history
         run: |
-          git add data/history
+          git add data/history data/research-summary.json
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
           git config user.name "edge-desk-bot"
           git config user.email "edge-desk-bot@users.noreply.github.com"

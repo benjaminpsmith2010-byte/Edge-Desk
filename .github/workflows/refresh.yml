@@ -27,6 +27,7 @@ jobs:
         env:
           DEBUG: ${{ github.event_name == 'push' && '1' || '' }}
       - run: node scripts/score.js
+      - run: node scripts/summary.js
       - name: commit new slate
         run: |
           git add js/data.js

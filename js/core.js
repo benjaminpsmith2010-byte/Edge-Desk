@@ -35,6 +35,15 @@ const Core = (() => {
     return imp.map(x => x / s);
   }
   // power method: binary search for k so sum(imp^k) = 1. hits longshots harder than proportional
+  // shin (1993): assumes a share z of bettors know something, which pushes the margin onto long shots.
+  // for a two-way market it gives the same answer as subtracting half the margin from each side.
+  function devigShin(decs) {
+    const q = decs.map(d => 1 / d), S = q.reduce((a, x) => a + x, 0);
+    const at = z => q.map(x => (Math.sqrt(z * z + 4 * (1 - z) * x * x / S) - z) / (2 * (1 - z)));
+    let lo = 0, hi = 0.5;
+    for (let i = 0; i < 60; i++) { const z = (lo + hi) / 2, t = at(z).reduce((a, x) => a + x, 0); if (t > 1) lo = z; else hi = z; }
+    return at((lo + hi) / 2);
+  }
   function devigPower(decs) {
     const imp = decs.map(d => 1 / d);
     let lo = 0.5, hi = 3;
@@ -158,7 +167,7 @@ const Core = (() => {
              pBelow: below / paths, pHalved: halved / paths };
   }
 
-  return { logit, logistic, parseOdds, toAmerican, fairDecimal, ev, kelly, devigMultiplicative, devigPower,
+  return { logit, logistic, parseOdds, toAmerican, fairDecimal, ev, kelly, devigMultiplicative, devigPower, devigShin,
            hold, arbitrage, MODEL, DEFAULT_MARKET_WEIGHT, brier, strength, matchup, blend, gameWin, tiebreakWin, setWin, matchWin, simulate };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
