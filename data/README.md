@@ -45,3 +45,9 @@ All probabilities are the chance that the **home** team wins, from 0 to 1.
 - Sportsbooks don't post lines for many lopsided games (especially Division I vs. non-Division I), so those games have no market number and can't be scored.
 - The model only knows wins and losses. It knows nothing about opponents' strength, injuries or margin of victory.
 - Backfill records count every game ESPN lists for a team, including ones against non-Division I teams.
+
+## data/history/ (past seasons)
+`ncaam-2024`, `ncaam-2025`, `ncaam-2026` = the 2023-24, 2024-25 and 2025-26 seasons, built by
+`node scripts/backfill.js <start> <end> <name>` (workflow: "past seasons backfill"). Same columns and
+same rules as `backfill.csv` (source=backfill, records counted from results before each day, lines from ESPN's odds feed).
+The sportsbook varies by season (DraftKings, ESPN BET, Caesars, Betfair); see `close_book`.
