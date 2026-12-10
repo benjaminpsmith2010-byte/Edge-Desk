@@ -8,6 +8,9 @@ jobs:
           B=https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball
           T=$(date -u +%Y%m%d)
           curl -s "$B/scoreboard?dates=$T&groups=50&limit=400" > sb.json
+          set +e
+          head -c 400 sb.json; echo
+          curl -s -A "Mozilla/5.0" "$B/scoreboard?dates=$T&groups=50&limit=400" > sb.json; head -c 200 sb.json; echo
           jq '[.events|length, ([.events[]|select(.competitions[0].odds)]|length)]' sb.json
           ID=$(jq -r '[.events[]|select((.competitions[0].odds|not))][0].id' sb.json); echo "no-odds id $ID"
           curl -s "$B/summary?event=$ID" | jq -c '{pc:(.pickcenter//[])[:2], odds:(.odds//null), pred:.predictor}' | cut -c1-2500
