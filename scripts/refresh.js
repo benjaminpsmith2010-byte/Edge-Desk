@@ -9,6 +9,7 @@ const path = require('path');
 const OUT = path.join(__dirname, '..', 'js', 'data.js');
 const BASE = 'https://site.api.espn.com/apis/site/v2/sports/';
 const FLOG = require('./forecast-log.js');
+const ESPN = require('./espn.js');
 
 // [my key, espn path, days ahead to pull, grab espn's win % from the game summary?, extra query]
 // college: groups=50 means all of division I (without it espn only sends featured games)
@@ -96,22 +97,6 @@ function spreadTotal(o) {
   return [spread, total];
 }
 
-// final scores for the research log
-async function finals(espnPath, qs, dates) {
-  const out = [];
-  for (const d of dates) {
-    const data = await get(BASE + espnPath + '/scoreboard?dates=' + d + (qs || ''));
-    for (const ev of (data && data.events) || []) {
-      const comp = (ev.competitions || [])[0];
-      if (!comp || !(comp.status && comp.status.type && comp.status.type.completed)) continue;
-      const cs = comp.competitors || [];
-      const home = cs.find(c => c.homeAway === 'home'), away = cs.find(c => c.homeAway === 'away');
-      if (home && away) out.push({ id: ev.id, away: +away.score, home: +home.score });
-    }
-  }
-  return out;
-}
-
 async function pull([key, espnPath, days, wantPred, qs], now, rec, books, research) {
   // one request per day (espn 400s on date ranges for some leagues)
   const seen = new Set(), list = [];
@@ -165,8 +150,9 @@ async function pull([key, espnPath, days, wantPred, qs], now, rec, books, resear
       if (key === 'ncaam') {
         const [spread, total] = spreadTotal(odds);
         const r = rec[key] || {};
-        research.push({ id: ev.id, league: key, tipoff: t.toISOString().slice(0, 16) + 'Z', names: [nm(away), nm(home)],
-          neutral: !!comp.neutralSite, px: px.every(Boolean) ? px : null, espn: feed, spread, total,
+        research.push({ id: String(ev.id), league: key, tipoff: t.toISOString().slice(0, 16) + 'Z', names: [nm(away), nm(home)],
+          teamIds: [away.team && String(away.team.id), home.team && String(home.team.id)],
+          neutral: !!comp.neutralSite, conf: comp.conferenceCompetition ?? null, px: px.every(Boolean) ? px : null, espn: feed, spread, total,
           book: odds && odds.provider ? odds.provider.name : null,
           rec: [r[ab(away)] || record(away), r[ab(home)] || record(home)] });
       }
@@ -200,11 +186,13 @@ async function pull([key, espnPath, days, wantPred, qs], now, rec, books, resear
   // research log. a problem here should never take the site down, so it's fenced off
   try {
     const lg = LEAGUES.find(l => l[0] === 'ncaam');
-    let { log, added, refreshed } = FLOG.update(FLOG.load(), research, now);
-    const filled = FLOG.applyResults(log, await finals(lg[1], lg[4], FLOG.pendingDates(log, now)));
+    let { log, added, refreshed, snaps } = FLOG.update(FLOG.load(), research, now);
+    FLOG.appendSnaps(snaps);
+    const done = await ESPN.finals(lg[1], 'basketball/leagues/mens-college-basketball', lg[4], FLOG.pendingDates(log, now));
+    const filled = FLOG.applyResults(log, done);
     FLOG.save(log);
     const full = research.filter(g => g.px).length;
     console.log('forecast log: ' + added + ' new, ' + refreshed + ' updated, ' + filled + ' results filled, '
-      + log.length + ' games total (' + full + ' of ' + research.length + ' upcoming have a moneyline)');
+      + log.length + ' games total, ' + log.filter(r => r.p_market_close_home != null).length + ' with a closing line (' + full + ' of ' + research.length + ' upcoming have a moneyline)');
   } catch (e) { console.log('forecast log failed: ' + e.message); }
 })();
