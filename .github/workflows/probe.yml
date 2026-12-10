@@ -1,0 +1,24 @@
+name: probe
+on: { push: { branches: [probe] } }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          B=https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball
+          T=$(date -u +%Y%m%d)
+          curl -s "$B/scoreboard?dates=$T&groups=50&limit=400" > sb.json
+          jq '[.events|length, ([.events[]|select(.competitions[0].odds)]|length)]' sb.json
+          ID=$(jq -r '[.events[]|select((.competitions[0].odds|not))][0].id' sb.json); echo "no-odds id $ID"
+          curl -s "$B/summary?event=$ID" | jq -c '{pc:(.pickcenter//[])[:2], odds:(.odds//null), pred:.predictor}' | cut -c1-2500
+          curl -s "https://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball/events/$ID/competitions/$ID/odds" | jq -c '{count, items:[.items[]?|{provider:.provider.name, ml:[.awayTeamOdds.moneyLine,.homeTeamOdds.moneyLine], spread, overUnder}]}' | cut -c1-1500
+          echo "--- past date 20261115"
+          curl -s "$B/scoreboard?dates=20261115&groups=50&limit=400" > p.json
+          jq '[.events|length, ([.events[]|select(.competitions[0].odds)]|length), ([.events[]|select(.competitions[0].status.type.completed)]|length)]' p.json
+          jq -c '[.events[]|select(.competitions[0].odds)][0].competitions[0]|{odds:.odds, conf:.conferenceCompetition, recs:[.competitors[]|{h:.homeAway,id:.team.id,score,winner,records}]}' p.json | cut -c1-2500
+          PID=$(jq -r '.events[0].id' p.json); echo "past id $PID"
+          curl -s "$B/summary?event=$PID" | jq -c '{pc:(.pickcenter//[])[:2], pred:.predictor}' | cut -c1-2000
+          curl -s "https://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball/events/$PID/competitions/$PID/odds" | jq -c '{count, items:[.items[]?|{provider:.provider.name, ml:[.awayTeamOdds.moneyLine,.homeTeamOdds.moneyLine], spread, overUnder, open:.awayTeamOdds.open, close:.awayTeamOdds.close}]}' | cut -c1-2000
+          echo "--- coverage via core odds for 15 no-odds games today"
+          n=0; for id in $(jq -r '[.events[]|select((.competitions[0].odds|not))][:15][].id' sb.json); do c=$(curl -s "https://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball/events/$id/competitions/$id/odds" | jq '[.items[]?|select(.homeTeamOdds.moneyLine)]|length'); echo -n "$c "; done; echo
+          n=0; for id in $(jq -r '[.events[]|select((.competitions[0].odds|not))][:15][].id' sb.json); do c=$(curl -s "$B/summary?event=$id" | jq '[(.pickcenter//[])[]|select(.homeTeamOdds.moneyLine)]|length'); echo -n "$c "; done; echo
