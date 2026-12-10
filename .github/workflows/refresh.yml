@@ -3,6 +3,7 @@ name: daily slate refresh
 on:
   schedule:
     - cron: '17 11 * * *'   # 6:17 am eastern (11:17 utc), every day
+    - cron: '17 21 * * *'   # 4:17 pm eastern: second snapshot closer to tipoff for the research log
   workflow_dispatch:        # lets me run it by hand from the actions tab
   push:
     paths:
@@ -23,11 +24,13 @@ jobs:
       - run: node scripts/refresh.js
         env:
           DEBUG: ${{ github.event_name == 'push' && '1' || '' }}
+      - run: node scripts/score.js
       - name: commit new slate
         run: |
-          if git diff --quiet js/data.js; then echo "no changes"; exit 0; fi
+          git add js/data.js
+          if [ -d data ]; then git add -A data; fi
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
           git config user.name "edge-desk-bot"
           git config user.email "edge-desk-bot@users.noreply.github.com"
-          git add js/data.js
           git commit -m "slate refresh $(date -u +%Y-%m-%d)"
           git push

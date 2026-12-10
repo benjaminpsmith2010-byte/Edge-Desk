@@ -22,6 +22,18 @@ It's plain HTML/CSS/JS with no frameworks or build step. Open `index.html` and i
 
 **Bet log.** Track picks and closing prices. Closing line value (did you beat the price the game closed at?) is a better early sign of an edge than profit, since profit takes forever to stop being luck.
 
+## Research: does my model add anything the market doesn't know?
+
+Prof. Rick Borghesi (USF) suggested this as a first research project. Before every men's college basketball game, the refresh saves three timestamped probabilities that the home team wins:
+
+- **market**: the sportsbook moneyline with the vig removed
+- **model**: my record-based model on its own
+- **blend**: what the site shows by default (70% market, 30% model, in log-odds)
+
+It also saves ESPN's win %, the spread and the total, so the implied score can be worked out later (Borghesi & Dare 2009). A game's row keeps updating until tipoff (the refresh runs at 6:17 am and 4:17 pm eastern) and then freezes, and the next run fills in the final score. At the end of the season, `node scripts/score.js` compares all three with Brier scores. If the blend scores better than the market alone, the model is adding real information. If it doesn't, the market already knew everything my model knows.
+
+The log is in `data/forecast-log.csv` (and `.json`), and every change to it is a dated commit, so you can check that each forecast was saved before the game.
+
 ## Files
 
 ```
@@ -30,6 +42,8 @@ css/style.css   styles
 js/core.js      all the math (odds, devig, ratings, tennis, monte carlo)
 js/data.js      today's slate (written by the refresh script)
 scripts/        refresh.js pulls the slate from ESPN
+                forecast-log.js keeps the research log, score.js grades it
+data/           forecast-log.csv / .json (written by the refresh)
 js/app.js       UI
 test/           node test/core.test.js
 ```

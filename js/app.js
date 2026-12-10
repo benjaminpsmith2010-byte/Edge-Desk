@@ -1,12 +1,12 @@
-const MODEL = { nfl:{ prior:11, home:0.18 }, nba:{ prior:12, home:0.22 } };
-const LEAGUES = [["nfl","NFL"],["nba","NBA"],["wnba","WNBA"],["nhl","NHL"],["epl","Premier League"],["ncaaw","Women’s college hoops"],["tennis","Tennis"],["ufc","UFC"],["mine","Mine"]];
+const MODEL = Core.MODEL;
+const LEAGUES = [["nfl","NFL"],["nba","NBA"],["wnba","WNBA"],["nhl","NHL"],["epl","Premier League"],["ncaam","Men’s college hoops"],["ncaaw","Women’s college hoops"],["tennis","Tennis"],["ufc","UFC"],["mine","Mine"]];
 const ts = t => Date.parse(t.length === 17 ? t.replace("Z", ":00Z") : t);
 
 // ---- state ----
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY = 'edge-desk-v1';
-let S = { bank:1000, kelly:0.25, max:3, cap:15, feed:70, league:'nfl', prices:{}, ov:{}, custom:[], log:[], lab:null };
+let S = { bank:1000, kelly:0.25, max:3, cap:15, feed:Core.DEFAULT_MARKET_WEIGHT * 100, league:'nfl', prices:{}, ov:{}, custom:[], log:[], lab:null };
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) S = Object.assign(S, s); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
@@ -394,7 +394,7 @@ function route() {
 window.addEventListener('hashchange', route);
 { const p = ts(DATA.pulled), old = Date.now() - p > 36 * 3600e3;
   $('#pulled').textContent = "Data pulled " + new Date(p).toLocaleString([], { weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit" }) + "." + (old ? " That is more than a day old, so prices and records may have moved." : ""); }
-if (DATA.prices) $('#pxsrc').textContent = "Stored " + BOOK + " prices: " + ["nfl","nba","wnba","nhl","epl","ncaaw","tennis","ufc"].filter(k => DATA.prices[k]).map(k => (LEAGUES.find(l => l[0] === k) || [0, k])[1] + " from " + DATA.prices[k]).join("; ") + ".";
+if (DATA.prices) $('#pxsrc').textContent = "Stored " + BOOK + " prices: " + ["nfl","nba","wnba","nhl","epl","ncaam","ncaaw","tennis","ufc"].filter(k => DATA.prices[k]).map(k => (LEAGUES.find(l => l[0] === k) || [0, k])[1] + " from " + DATA.prices[k]).join("; ") + ".";
 setInterval(() => { if (!document.activeElement || !document.activeElement.closest("#events")) renderSlate(); }, 5 * 60e3);
 $('#bk-start').value = S.bank;
 renderSlate(); renderLabTable(); renderLab(); renderTennis(); renderBank(); renderLog(); route();

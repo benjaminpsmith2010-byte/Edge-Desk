@@ -54,6 +54,15 @@ const Core = (() => {
              stakes: bestDecs.map(d => total * (1 / d) / s) };
   }
 
+  // record-model settings per league: prior = fake .500 games added, home = home edge in log-odds.
+  // ncaam home edge is bigger than the pros (college home court is worth ~3-4 points)
+  const MODEL = { nfl:{ prior:11, home:0.18 }, nba:{ prior:12, home:0.22 }, ncaam:{ prior:10, home:0.40 } };
+  // the market weight the site uses by default when it blends (the slider starts here)
+  const DEFAULT_MARKET_WEIGHT = 0.70;
+
+  // brier score: mean of (forecast - outcome)^2. 0 is perfect, 0.25 is always saying 50%
+  const brier = (ps, ys) => ps.reduce((a, p, i) => a + (p - ys[i]) ** 2, 0) / ps.length;
+
   // team ratings: win % regressed to .500 (add `prior` fake games), in log odds
   function strength(w, l, t, prior) {
     const g = w + l + t;
@@ -150,6 +159,6 @@ const Core = (() => {
   }
 
   return { logit, logistic, parseOdds, toAmerican, fairDecimal, ev, kelly, devigMultiplicative, devigPower,
-           hold, arbitrage, strength, matchup, blend, gameWin, tiebreakWin, setWin, matchWin, simulate };
+           hold, arbitrage, MODEL, DEFAULT_MARKET_WEIGHT, brier, strength, matchup, blend, gameWin, tiebreakWin, setWin, matchWin, simulate };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
