@@ -14,14 +14,18 @@
 <div class="wrap">
   <header class="masthead">
     <h1>Edge Desk</h1>
-    <p class="sub">Fair odds for today's games, pulled fresh every morning.</p>
+    <p class="sub">Does a simple model know anything the betting market doesn't? A forecasting notebook that tests it every day.</p>
   </header>
 
-  <p class="setup" aria-label="Staking settings">
-    bankroll $<input id="s-bank" inputmode="decimal" aria-label="Bankroll in dollars">
-    <span class="sep">·</span> kelly <input id="s-kelly" inputmode="decimal" aria-label="Kelly multiple">×
-    <span class="sep">·</span> max <input id="s-max" inputmode="decimal" aria-label="Max stake as percent of bankroll">% or $<input id="s-cap" inputmode="decimal" aria-label="Max bet in dollars">
-    <span class="sep">·</span> market weight <input id="s-feed" inputmode="decimal" aria-label="Market weight percent">%
+  <section class="research panel" aria-labelledby="rq-h">
+    <h2 id="rq-h">The question</h2>
+    <p>Every morning this site saves three forecasts for each men's college basketball game: the betting market's (the moneyline with the sportsbook's cut removed), a model that only knows each team's record, and a blend of the two. After the game it records the result and the closing line. If the blend beats the market, the model knows something the market doesn't.</p>
+    <p id="rq-result" class="rq-result">Loading this season's results…</p>
+    <p class="small muted">Method and data: <a href="https://github.com/benjaminpsmith2010-byte/Edge-Desk/blob/main/data/README.md">data/README.md</a>. Project suggested by Prof. Rick Borghesi (USF).</p>
+  </section>
+
+  <p class="setup" aria-label="Blend setting">
+    market weight in the blend <input id="s-feed" inputmode="decimal" aria-label="Market weight percent">%
   </p>
 
   <nav class="tabs" aria-label="Views">
@@ -30,20 +34,29 @@
 
   <!-- TODAY -->
   <section class="view" id="v-slate">
+    <div class="picks">
+      <h2>Where my model and the market disagree most today</h2>
+      <ol id="picks" class="pk-list"></ol>
+      <p class="small muted" id="pk-note"></p>
+    </div>
+
     <div class="key" aria-hidden="true">
       <div class="nl good"><i class="gap" style="left:46%;width:8%"></i><i class="be" style="left:46%"></i><i class="dot" style="left:54%"></i><span class="lab up" style="left:54%">fair</span><span class="lab down" style="left:46%">break-even</span></div>
       <p class="small muted">green = fair beats break-even by 2+ pts</p>
     </div>
 
-    <div class="picks">
-      <h2>Best prices today</h2>
-      <ol id="picks" class="pk-list"></ol>
-      <p class="small muted" id="pk-note"></p>
-    </div>
-
     <div class="chips" id="leagues" role="group" aria-label="League"></div>
     <p id="lgnote" class="small muted"></p>
     <div id="events" class="games"></div>
+
+    <details class="panel">
+      <summary>Staking settings (used by the price checks on each game, the bankroll sim and the bet log)</summary>
+      <p class="setup" aria-label="Staking settings">
+        bankroll $<input id="s-bank" inputmode="decimal" aria-label="Bankroll in dollars">
+        <span class="sep">·</span> kelly <input id="s-kelly" inputmode="decimal" aria-label="Kelly multiple">×
+        <span class="sep">·</span> max <input id="s-max" inputmode="decimal" aria-label="Max stake as percent of bankroll">% or $<input id="s-cap" inputmode="decimal" aria-label="Max bet in dollars">
+      </p>
+    </details>
 
     <details class="panel addev">
       <summary>+ add a game</summary>

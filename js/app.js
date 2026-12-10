@@ -186,7 +186,17 @@ $('#addev').addEventListener('submit', ev => {
   S.league = 'mine'; save(); ev.target.reset(); renderSlate();
 });
 
-// ---- top picks ----
+// ---- where the model and the market disagree most (no stakes, just the comparison) ----
+function gaps() {
+  const out = [];
+  events().forEach(e => {
+    const f = fair(e);
+    if (!f || f.model == null || f.feedH == null || (e.feed && e.feed.length === 3)) return;
+    out.push({ e, f, d: f.model - f.feedH });
+  });
+  return out.sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 3);
+}
+// ---- old top picks (kept for reference, not shown) ----
 function picks() {
   const out = [];
   events().forEach(e => {
@@ -203,7 +213,27 @@ function picks() {
   });
   return out.sort((a, b) => b.gap - a.gap).slice(0, 3);
 }
+// number line for the comparison: dot = model, tick = market, no value colours
+function gapLine(m, k) {
+  const at = v => (v * 100).toFixed(2) + '%', lab = v => Math.min(93, Math.max(7, v * 100)).toFixed(2) + '%', lo = Math.min(m, k);
+  return `<div class="nl"><i class="gap" style="left:${at(lo)};width:${at(Math.abs(m - k))}"></i><i class="be" style="left:${at(k)}"></i><i class="dot" style="left:${at(m)}"></i>`
+    + `<span class="lab up" style="left:${lab(m)}">model ${p1(m)}</span><span class="lab down" style="left:${lab(k)}">market ${p1(k)}</span>`
+    + '</div>';
+}
 function renderPicks() {
+  const G = gaps(), lg = k => (LEAGUES.find(l => l[0] === k) || [0, k])[1], pc = p => (p * 100).toFixed(0) + '%';
+  $('#picks').innerHTML = G.length ? G.map((g, n) => {
+    const e = g.e, when = e.t ? new Date(ts(e.t)).toLocaleString([], { weekday:"short", hour:"numeric", minute:"2-digit" }) : "";
+    const side = g.d >= 0 ? e.names[1] : e.names[0], more = Math.abs(g.d * 100).toFixed(0);
+    return `<li class="pk"><span class="n">${n + 1}.</span><div>
+        <p class="what">${esc(e.names[0])} at ${esc(e.names[1])}</p>
+        <p class="ctx">${esc(lg(e.lg))}${when ? ' · ' + esc(when) : ''} · ${esc(e.names[1])}: market ${pc(g.f.feedH)}, model ${pc(g.f.model)} · model likes ${esc(side)} ${more} pts more</p></div>
+      ${gapLine(g.f.model, g.f.feedH)}</li>`;
+  }).join("") : '<li class="pk"><span class="n"></span><p class="muted">No games with both a market price and a model number yet.</p></li>';
+  $('#pk-note').textContent = !G.length ? "" : "Dot = my model, line = the market, both for the home team. Big gaps usually mean the model is missing something (injuries, schedule strength), which is what the research is testing.";
+  renderWorked();
+}
+function renderPicksOld() {
   const P = picks(), lg = k => (LEAGUES.find(l => l[0] === k) || [0, k])[1];
   $('#picks').innerHTML = P.length ? P.map((k, n) => {
     const e = k.e, who = k.i === 2 ? 'the draw' : e.names[k.i], vs = k.i === 2 ? `${e.names[0]} v ${e.names[1]}` : `vs ${e.names[1 - k.i]}`;
@@ -398,3 +428,19 @@ if (DATA.prices) $('#pxsrc').textContent = "Stored " + BOOK + " prices: " + ["nf
 setInterval(() => { if (!document.activeElement || !document.activeElement.closest("#events")) renderSlate(); }, 5 * 60e3);
 $('#bk-start').value = S.bank;
 renderSlate(); renderLabTable(); renderLab(); renderTennis(); renderBank(); renderLog(); route();
+
+// ---- research results so far (data/*.json, written by the refresh) ----
+(async function researchResult() {
+  const el = $('#rq-result'); if (!el) return;
+  const load = async f => { try { const r = await fetch(f, { cache: 'no-store' }); return r.ok ? await r.json() : []; } catch (e) { return []; } };
+  const [back, live] = await Promise.all([load('data/backfill.json'), load('data/forecast-log.json')]);
+  const seen = new Set(back.map(r => r.game_id));
+  const ok = p => p != null && p > 0 && p < 1;
+  const g = back.concat(live.filter(r => !seen.has(r.game_id))).filter(r => r.home_win != null && ok(r.p_market_close_home) && ok(r.p_model_home));
+  if (g.length < 20) { el.textContent = 'Not enough finished games yet.'; return; }
+  const ys = g.map(r => r.home_win), pm = g.map(r => r.p_market_close_home), pd = g.map(r => r.p_model_home);
+  const w = Core.DEFAULT_MARKET_WEIGHT, pb = pm.map((p, i) => Core.blend(p, pd[i], w));
+  const b = [pm, pd, pb].map(ps => Core.brier(ps, ys).toFixed(3));
+  const win = +b[2] < +b[0] ? 'So far the blend beats the market: the model is adding something.' : 'So far the market wins: the model hasn\u2019t added anything the closing line didn\u2019t already know.';
+  el.innerHTML = `<b>${g.length.toLocaleString()} games this season.</b> Brier score (lower is better, 0.250 = always guessing 50/50): market <b>${b[0]}</b>, my model <b>${b[1]}</b>, ${Math.round(w * 100)}/${Math.round((1 - w) * 100)} blend <b>${b[2]}</b>. ${win}`;
+})();
