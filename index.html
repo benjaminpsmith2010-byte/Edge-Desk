@@ -14,14 +14,14 @@
 <div class="wrap">
   <header class="masthead">
     <h1>Edge Desk</h1>
-    <p class="sub">Does a simple model know anything the betting market doesn't? A forecasting notebook that tests it every day.</p>
+    <p class="sub">Sports forecasting and market-efficiency research. Ben Smith.</p>
   </header>
 
   <section class="research panel" aria-labelledby="rq-h">
-    <h2 id="rq-h">The question</h2>
-    <p>Every morning this site saves three forecasts for each men's college basketball game: the betting market's (the moneyline with the sportsbook's cut removed), a model that only knows each team's record, and a blend of the two. After the game it records the result and the closing line. If the blend beats the market, the model knows something the market doesn't.</p>
-    <p id="rq-result" class="rq-result">Loading this season's results…</p>
-    <p class="small muted">Method and data: <a href="https://github.com/benjaminpsmith2010-byte/Edge-Desk/blob/main/data/README.md">data/README.md</a>. Project suggested by Prof. Rick Borghesi (USF).</p>
+    <p class="kicker">Research question</p>
+    <h2 id="rq-h">Does a team-record model add information to NCAA basketball closing lines?</h2>
+    <p id="rq-result" class="rq-result mono"></p>
+    <p class="small"><a href="#research">Results</a> · <a href="https://github.com/benjaminpsmith2010-byte/Edge-Desk/blob/main/data/README.md">Data</a> · <a href="https://github.com/benjaminpsmith2010-byte/ncaab-market-efficiency">Code &amp; paper</a></p>
   </section>
 
   <p class="setup" aria-label="Blend setting">
@@ -35,7 +35,7 @@
   <!-- TODAY -->
   <section class="view" id="v-slate">
     <div class="picks">
-      <h2>Where my model and the market disagree most today</h2>
+      <h2>Largest model–market gaps today</h2>
       <ol id="picks" class="pk-list"></ol>
       <p class="small muted" id="pk-note"></p>
     </div>
@@ -71,47 +71,42 @@
 
   <!-- RESEARCH DATA -->
   <section class="view" id="v-research">
-    <p class="lede">Men’s college basketball only. Every game from the last three seasons plus this one: the closing betting line, what my record model said, and what happened. This is the data behind the research paper.</p>
+    <p class="small muted mono" id="rs-meta">NCAA men’s Division I · moneyline closing odds · 2023–24 to present</p>
     <div id="rs-tiles" class="grid cols"><div class="panel muted">Loading…</div></div>
-    <div id="rs-verdict" class="verdict"></div>
 
     <div class="panel tblwrap">
-      <h3>Season by season</h3>
+      <h3>Brier score by season</h3>
       <table id="rs-seasons" style="margin-top:8px"></table>
-      <p class="small muted" style="margin-top:8px">Brier score = average squared miss. 0.250 is what you’d get guessing 50/50 every game.</p>
     </div>
 
     <div class="panel">
       <div class="row-ctl" style="margin-top:0;justify-content:space-between">
-        <h3>Is the market honest about favourites?</h3>
-        <label class="field" for="rs-method" style="width:260px">How to remove the sportsbook’s cut
-          <select id="rs-method"><option value="shin">Shin (main method)</option><option value="power">Power</option><option value="proportional">Proportional (what V1 used)</option></select></label>
+        <h3>Calibration of closing-line favorites</h3>
+        <label class="field" for="rs-method" style="width:200px">De-vig method
+          <select id="rs-method"><option value="shin">Shin</option><option value="power">Power</option><option value="proportional">Proportional</option></select></label>
       </div>
-      <canvas id="rs-cal" role="img" aria-label="Calibration chart: market favourite win chance against how often favourites actually won"></canvas>
-      <p class="small muted">Dots on the dashed line = the market is right on average. Bigger dot = more games. Switch methods to see the heavy-favourite gap shrink: most of it came from how the cut was removed.</p>
+      <canvas id="rs-cal" role="img" aria-label="Calibration chart: implied favorite win probability against observed win rate"></canvas>
       <div class="tblwrap"><table id="rs-caltbl" style="margin-top:10px"></table></div>
     </div>
 
     <div class="panel tblwrap">
-      <h3>Logged before tipoff</h3>
-      <p class="small muted">Saved twice a day and frozen when the game starts. Home team’s win chance.</p>
+      <h3>Pre-game forecast log</h3>
       <table id="rs-tonight" style="margin-top:8px"></table>
     </div>
 
     <div class="panel tblwrap">
-      <h3>Latest results</h3>
-      <p class="small muted">Home team’s win chance from the closing line vs. my model.</p>
+      <h3>Recent results</h3>
       <table id="rs-latest" style="margin-top:8px"></table>
     </div>
 
     <div class="panel">
-      <h3>Get the data</h3>
-      <ul class="dl">
-        <li><a href="data/backfill.csv" download>This season, every finished game</a> <span class="small muted">backfill.csv</span></li>
-        <li><a href="data/forecast-log.csv" download>Live forecast log</a> <span class="small muted">forecast-log.csv · saved before tipoff</span></li>
-        <li><a href="data/snapshots.csv" download>Every price snapshot</a> <span class="small muted">snapshots.csv</span></li>
-        <li><a href="data/history/ncaam-2026.csv" download>2025–26</a> · <a href="data/history/ncaam-2025.csv" download>2024–25</a> · <a href="data/history/ncaam-2024.csv" download>2023–24</a> <span class="small muted">past seasons</span></li>
-        <li><a href="https://github.com/benjaminpsmith2010-byte/Edge-Desk/blob/main/data/README.md">What every column means</a> · <a href="https://github.com/benjaminpsmith2010-byte/ncaab-market-efficiency">Analysis code and paper</a></li>
+      <h3>Data</h3>
+      <ul class="dl mono small">
+        <li><a href="data/backfill.csv" download>backfill.csv</a> <span class="muted">2026–27 season to date</span></li>
+        <li><a href="data/forecast-log.csv" download>forecast-log.csv</a> <span class="muted">pre-game forecasts</span></li>
+        <li><a href="data/snapshots.csv" download>snapshots.csv</a> <span class="muted">price snapshots</span></li>
+        <li><a href="data/history/ncaam-2026.csv" download>ncaam-2026.csv</a> · <a href="data/history/ncaam-2025.csv" download>ncaam-2025.csv</a> · <a href="data/history/ncaam-2024.csv" download>ncaam-2024.csv</a></li>
+        <li><a href="https://github.com/benjaminpsmith2010-byte/Edge-Desk/blob/main/data/README.md">Data dictionary</a> · <a href="https://github.com/benjaminpsmith2010-byte/ncaab-market-efficiency">Analysis repo</a></li>
       </ul>
       <p class="small muted" id="rs-built"></p>
     </div>

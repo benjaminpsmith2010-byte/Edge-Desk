@@ -159,7 +159,7 @@ function updateCard(card) {
   });
   const note = card.querySelector('[data-note]');
   note.hidden = !wide(f);
-  if (wide(f)) note.textContent = `market ${p1(f.feedH)} vs model ${p1(f.model)} for ${e.names[1]}. Probably injury news.`;
+  if (wide(f)) note.textContent = `market ${p1(f.feedH)} vs model ${p1(f.model)} for ${e.names[1]}.`;
   const box = card.querySelector('details');
   if (box.open || !box.dataset.done) { card.querySelector('[data-work]').innerHTML = workHTML(e, f); box.dataset.done = box.open ? '' : '1'; }
 }
@@ -225,7 +225,7 @@ function renderPicks() {
         <p class="ctx">${esc(lg(e.lg))}${when ? ' · ' + esc(when) : ''} · ${esc(e.names[1])}: market ${pc(g.f.feedH)}, model ${pc(g.f.model)} · model likes ${esc(side)} ${more} pts more</p></div>
       ${gapLine(g.f.model, g.f.feedH)}</li>`;
   }).join("") : '<li class="pk"><span class="n"></span><p class="muted">No games with both a market price and a model number yet.</p></li>';
-  $('#pk-note').textContent = !G.length ? "" : "Dot = my model, line = the market, both for the home team. Big gaps usually mean the model is missing something (injuries, schedule strength), which is what the research is testing.";
+  $('#pk-note').textContent = !G.length ? "" : "Home win probability. Dot: model. Line: market.";
   renderWorked();
 }
 function renderPicksOld() {
@@ -365,21 +365,11 @@ setInterval(() => { if (!document.activeElement || !document.activeElement.close
 $('#bk-start').value = S.bank;
 renderSlate(); renderLabTable(); renderLab(); renderBank(); route();
 
-// ---- research results so far (data/*.json, written by the refresh) ----
-(async function researchResult() {
-  const el = $('#rq-result'); if (!el) return;
-  const load = async f => { try { const r = await fetch(f, { cache: 'no-store' }); return r.ok ? await r.json() : []; } catch (e) { return []; } };
-  const [back, live] = await Promise.all([load('data/backfill.json'), load('data/forecast-log.json')]);
-  const seen = new Set(back.map(r => r.game_id));
-  const ok = p => p != null && p > 0 && p < 1;
-  const g = back.concat(live.filter(r => !seen.has(r.game_id))).filter(r => r.home_win != null && ok(r.p_market_close_home) && ok(r.p_model_home));
-  if (g.length < 20) { el.textContent = 'Not enough finished games yet.'; return; }
-  const ys = g.map(r => r.home_win), pm = g.map(r => r.p_market_close_home), pd = g.map(r => r.p_model_home);
-  const w = Core.DEFAULT_MARKET_WEIGHT, pb = pm.map((p, i) => Core.blend(p, pd[i], w));
-  const b = [pm, pd, pb].map(ps => Core.brier(ps, ys).toFixed(3));
-  const win = +b[2] < +b[0] ? 'So far the blend beats the market: the model is adding something.' : 'So far the market wins: the model hasn\u2019t added anything the closing line didn\u2019t already know.';
-  el.innerHTML = `<b>${g.length.toLocaleString()} games this season.</b> Brier score (lower is better, 0.250 = always guessing 50/50): market <b>${b[0]}</b>, my model <b>${b[1]}</b>, ${Math.round(w * 100)}/${Math.round((1 - w) * 100)} blend <b>${b[2]}</b>. ${win}`;
-})();
+// ---- headline numbers for the top panel ----
+fetch('data/research-summary.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
+  if (!d) return; const T = d.total, f3 = x => x.toFixed(3);
+  $('#rq-result').innerHTML = `n = ${T.games.toLocaleString()} games · Brier: market <b>${f3(T.market)}</b> · model <b>${f3(T.model)}</b> · blend <b>${f3(T.blend)}</b>`;
+}).catch(() => {});
 
 // ---- research data tab (men's college basketball). reads data/research-summary.json ----
 function loadResearch() {
@@ -394,25 +384,22 @@ function loadResearch() {
 function renderResearch() {
   const d = RS, T = d.total, f3 = x => x == null ? '—' : x.toFixed(3);
   const tile = (l, v, s, c = '') => `<div class="tile"><span>${l}</span><b class="${c}">${v}</b><div class="small muted">${s}</div></div>`;
-  $('#rs-tiles').innerHTML = tile('Games in the dataset', T.games.toLocaleString(), d.seasons.length + ' seasons, closing line + result')
-    + tile('Market (closing line)', f3(T.market), 'Brier score, lower is better', 'pos')
-    + tile('My model (V1)', f3(T.model), 'team records only')
-    + tile(Math.round(Core.DEFAULT_MARKET_WEIGHT * 100) + '/' + Math.round((1 - Core.DEFAULT_MARKET_WEIGHT) * 100) + ' blend', f3(T.blend), T.blend < T.market ? 'beats the market' : 'worse than the market alone', T.blend < T.market ? 'pos' : 'neg')
-    + tile('Logged live right now', d.live_logged.toLocaleString(), 'forecasts saved before tipoff');
-  $('#rs-verdict').innerHTML = T.blend < T.market
-    ? '<b>So far the model adds something:</b> blending it in beats the closing line.'
-    : `<b>The market wins in every season.</b> Mixing the record model into the closing line makes the forecast worse, not better. Next: a better model (V2), frozen Feb 14 and tested on the rest of this season.`;
+  $('#rs-tiles').innerHTML = tile('Games', T.games.toLocaleString(), d.seasons.length + ' seasons')
+    + tile('Market', f3(T.market), 'Brier', 'pos')
+    + tile('Model V1', f3(T.model), 'Brier')
+    + tile('Blend ' + Math.round(Core.DEFAULT_MARKET_WEIGHT * 100) + '/' + Math.round((1 - Core.DEFAULT_MARKET_WEIGHT) * 100), f3(T.blend), 'Brier', T.blend < T.market ? 'pos' : 'neg')
+    + tile('Live log', d.live_logged.toLocaleString(), 'pending forecasts');
   $('#rs-seasons').innerHTML = `<thead><tr><th>Season</th><th>Games</th><th>Market</th><th>Model V1</th><th>Blend</th><th>Winner</th></tr></thead><tbody>${d.seasons.map(s =>
     `<tr><td class="txt">${esc(s.label)}</td><td>${s.games.toLocaleString()}</td><td>${f3(s.market)}</td><td>${f3(s.model)}</td><td>${f3(s.blend)}</td><td class="txt ${s.blend < s.market ? 'pos' : ''}">${s.blend < s.market ? 'blend' : 'market'}</td></tr>`).join('')}</tbody>`;
   const p0 = x => x == null ? '<span class="muted">—</span>' : Math.round(x * 100) + '%';
   const when = t => new Date(ts(t)).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
-  $('#rs-tonight').innerHTML = d.tonight.length ? `<thead><tr><th>Tipoff</th><th>Game</th><th>Market</th><th>ESPN</th><th>Model</th><th>Blend</th></tr></thead><tbody>${d.tonight.map(g =>
-    `<tr><td>${when(g.t)}</td><td class="txt">${esc(g.away)} at ${esc(g.home)}</td><td>${g.market == null ? '<span class="muted">no line yet</span>' : p0(g.market)}</td><td>${p0(g.espn)}</td><td>${p0(g.model)}</td><td>${p0(g.blend)}</td></tr>`).join('')}</tbody>`
+  $('#rs-tonight').innerHTML = d.tonight.length ? `<thead><tr><th>Tipoff</th><th>Game</th><th>P(home) market</th><th>ESPN</th><th>Model</th><th>Blend</th></tr></thead><tbody>${d.tonight.map(g =>
+    `<tr><td>${when(g.t)}</td><td class="txt">${esc(g.away)} at ${esc(g.home)}</td><td>${g.market == null ? '<span class="muted">—</span>' : p0(g.market)}</td><td>${p0(g.espn)}</td><td>${p0(g.model)}</td><td>${p0(g.blend)}</td></tr>`).join('')}</tbody>`
     : '<tbody><tr><td class="txt muted">No upcoming games logged right now.</td></tr></tbody>';
-  $('#rs-latest').innerHTML = `<thead><tr><th>Date</th><th>Game</th><th>Final</th><th>Market</th><th>Model</th><th>Closer</th></tr></thead><tbody>${d.latest.map(g => {
+  $('#rs-latest').innerHTML = `<thead><tr><th>Date</th><th>Game</th><th>Final</th><th>P(home) market</th><th>Model</th><th>Closer</th></tr></thead><tbody>${d.latest.map(g => {
     const em = Math.abs(g.market - g.home_win), ed = Math.abs(g.model - g.home_win);
     return `<tr><td>${new Date(ts(g.t)).toLocaleDateString([], { month: 'short', day: 'numeric' })}</td><td class="txt">${esc(g.away)} at ${esc(g.home)}</td><td>${esc(g.score)}</td><td>${p0(g.market)}</td><td>${p0(g.model)}</td><td class="txt ${ed < em ? 'pos' : ''}">${ed < em ? 'model' : 'market'}</td></tr>`; }).join('')}</tbody>`;
-  $('#rs-built').textContent = 'Built ' + new Date(ts(d.built_utc)).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '. ' + d.method_note;
+  $('#rs-built').textContent = 'Updated ' + new Date(ts(d.built_utc)).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '. Market probabilities: closing moneyline, Shin de-vig.';
   drawCal();
 }
 // calibration: does a team the market makes an X% favourite really win X% of the time?
@@ -433,10 +420,10 @@ function drawCal() {
   x.strokeStyle = pen; x.lineWidth = 2; x.lineJoin = 'round'; x.beginPath(); B.forEach((b, i) => x[i ? 'lineTo' : 'moveTo'](X(b.expected), Y(b.won))); x.stroke();
   const maxN = Math.max(...B.map(b => b.n));
   B.forEach(b => { x.fillStyle = pen; x.beginPath(); x.arc(X(b.expected), Y(b.won), 3 + 6 * Math.sqrt(b.n / maxN), 0, 7); x.fill(); });
-  x.fillStyle = muted; x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText('perfectly calibrated', X(0.8), Y(0.74));
-  $('#rs-caltbl').innerHTML = `<thead><tr><th>Market made them</th><th>Games</th><th>Expected to win</th><th>Actually won</th><th>Gap</th></tr></thead><tbody>${B.map(b => {
+  x.fillStyle = muted; x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText('y = x', X(0.9), Y(0.86)); x.textAlign = 'right'; x.textBaseline = 'bottom'; x.fillText('implied →', W - m.r, H - m.b - 4); x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText('↑ observed', m.l + 6, m.t);
+  $('#rs-caltbl').innerHTML = `<thead><tr><th>Implied</th><th>n</th><th>Mean implied</th><th>Observed</th><th>Diff.</th></tr></thead><tbody>${B.map(b => {
     const gap = (b.won - b.expected) * 100;
-    return `<tr><td>${Math.round(b.lo * 100)}–${Math.round(b.hi * 100)}% favourites</td><td>${b.n.toLocaleString()}</td><td>${(b.expected * 100).toFixed(1)}%</td><td>${(b.won * 100).toFixed(1)}%</td><td class="${Math.abs(gap) >= 1.5 ? (gap > 0 ? 'pos' : 'neg') : ''}">${gap >= 0 ? '+' : '−'}${Math.abs(gap).toFixed(1)} pts</td></tr>`; }).join('')}</tbody>`;
+    return `<tr><td>${Math.round(b.lo * 100)}–${Math.round(b.hi * 100)}%</td><td>${b.n.toLocaleString()}</td><td>${(b.expected * 100).toFixed(1)}%</td><td>${(b.won * 100).toFixed(1)}%</td><td class="${Math.abs(gap) >= 1.5 ? (gap > 0 ? 'pos' : 'neg') : ''}">${gap >= 0 ? '+' : '−'}${Math.abs(gap).toFixed(1)} pts</td></tr>`; }).join('')}</tbody>`;
 }
 $('#rs-method').addEventListener('change', drawCal);
 window.addEventListener('resize', drawCal);

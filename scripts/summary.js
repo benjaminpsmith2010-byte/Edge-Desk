@@ -21,7 +21,7 @@ const SEASONS = [
   ['2023–24', read('history/ncaam-2024.json')],
   ['2024–25', read('history/ncaam-2025.json')],
   ['2025–26', read('history/ncaam-2026.json')],
-  ['2026–27 (this season)', current],
+  ['2026–27 (to date)', current],
 ];
 
 const METHODS = { proportional: Core.devigMultiplicative, shin: Core.devigShin, power: Core.devigPower };
