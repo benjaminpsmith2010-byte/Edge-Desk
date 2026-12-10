@@ -4,7 +4,9 @@
 // writes data/backfill.json + .csv. these rows are reconstructed after the fact, so they're
 // marked source=backfill and kept apart from the live log, which was saved before each game.
 //
-// run: node scripts/backfill.js [start yyyymmdd] [end yyyymmdd]
+// run: node scripts/backfill.js [start yyyymmdd] [end yyyymmdd] [output name]
+// with an output name (e.g. ncaam-2025) it writes data/history/<name>.json + .csv instead,
+// so past seasons stay separate from this season's backfill
 // (github actions: "backfill" workflow, run by hand)
 
 const ESPN = require('./espn.js');
@@ -40,8 +42,13 @@ const parse = s => new Date(Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slic
   });
 
   const rows = FLOG.backfill(uniq);
-  FLOG.save(rows, FLOG.P.back, FLOG.P.backCsv);
+  const name = process.argv[4];
+  if (name) {
+    const path = require('path'), dir = path.join(__dirname, '..', 'data', 'history');
+    require('fs').mkdirSync(dir, { recursive: true });
+    FLOG.save(rows, path.join(dir, name + '.json'), path.join(dir, name + '.csv'));
+  } else FLOG.save(rows, FLOG.P.back, FLOG.P.backCsv);
   const c = k => rows.filter(r => r[k] != null).length;
-  console.log('wrote ' + rows.length + ' games to data/backfill.*: ' + c('p_market_close_home') + ' with a closing line, '
+  console.log('wrote ' + rows.length + ' games to ' + (name ? 'data/history/' + name : 'data/backfill') + '.*: ' + c('p_market_close_home') + ' with a closing line, '
     + c('p_market_open_home') + ' with an opening line, ' + rows.filter(r => r.p_market_close_home != null && r.p_model_home != null).length + ' scoreable');
 })();
