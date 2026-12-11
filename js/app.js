@@ -264,8 +264,8 @@ const LABDEF = { books:['Book A','Book B','Book C','Book D'], outs:['Favorite','
 if (!S.lab) S.lab = JSON.parse(JSON.stringify(LABDEF));
 function renderLabTable() {
   const L = S.lab;
-  $('#labtbl').innerHTML = `<thead><tr><th>Outcome</th>${L.books.map((b, j) => `<th><input id="lb-${j}" data-book="${j}" value="${esc(b)}" aria-label="Book ${j + 1} name" style="font-family:var(--body)"></th>`).join('')}</tr></thead>
-   <tbody>${L.outs.map((o, i) => `<tr><td><input id="lo-${i}" data-out="${i}" value="${esc(o)}" placeholder="${i === 2 ? 'third outcome (optional)' : 'outcome'}" aria-label="Outcome ${i + 1} name" style="font-family:var(--body);min-width:130px"></td>${L.books.map((b, j) => `<td><input id="lp-${i}-${j}" data-px="${i},${j}" value="${esc(L.px[i][j])}" aria-label="Price, outcome ${i + 1}, book ${j + 1}" placeholder="—"></td>`).join('')}</tr>`).join('')}</tbody>`;
+  $('#labtbl').innerHTML = `<thead><tr><th>Outcome</th>${L.books.map((b, j) => `<th><input id="lb-${j}" data-book="${j}" value="${esc(b)}" aria-label="Book ${j + 1} name" style="font-family:var(--sans)"></th>`).join('')}</tr></thead>
+   <tbody>${L.outs.map((o, i) => `<tr><td><input id="lo-${i}" data-out="${i}" value="${esc(o)}" placeholder="${i === 2 ? 'third outcome (optional)' : 'outcome'}" aria-label="Outcome ${i + 1} name" style="font-family:var(--sans);min-width:130px"></td>${L.books.map((b, j) => `<td><input id="lp-${i}-${j}" data-px="${i},${j}" value="${esc(L.px[i][j])}" aria-label="Price, outcome ${i + 1}, book ${j + 1}" placeholder="—"></td>`).join('')}</tr>`).join('')}</tbody>`;
 }
 function renderLab() {
   const L = S.lab; $('#labex').style.display = L.example ? '' : 'none';
