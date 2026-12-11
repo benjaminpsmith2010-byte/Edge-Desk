@@ -354,7 +354,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawBank);
 new MutationObserver(drawBank).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
 
 // ---- routing ----
-const VIEWS = ['slate', 'research', 'how', 'odds-lab', 'bankroll'];
+const VIEWS = ['slate', 'mission', 'research', 'how', 'odds-lab', 'bankroll'];
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'slate';
   VIEWS.forEach(n => $('#v-' + n).classList.toggle('on', n === v));
@@ -378,6 +378,7 @@ renderSlate(); renderLabTable(); renderLab(); renderBank(); route();
 // ---- headline numbers for the top panel ----
 fetch('data/research-summary.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
   if (!d) return; const T = d.total, f3 = x => x.toFixed(3);
+  if ($('#ms-n')) $('#ms-n').textContent = T.games.toLocaleString();
   $('#rq-result').innerHTML = `n = ${T.games.toLocaleString()} games · Brier: market <b>${f3(T.market)}</b> · model <b>${f3(T.model)}</b> · blend <b>${f3(T.blend)}</b>`;
 }).catch(() => {});
 

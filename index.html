@@ -31,7 +31,7 @@
   </p>
 
   <nav class="tabs" aria-label="Views">
-    <a href="#slate">Today</a><a href="#research">Research data</a><a href="#how">How it works</a><a href="#odds-lab">Odds lab</a><a href="#bankroll">Bankroll</a>
+    <a href="#slate">Today</a><a href="#mission">Mission</a><a href="#research">Research data</a><a href="#how">How it works</a><a href="#odds-lab">Odds lab</a><a href="#bankroll">Bankroll</a>
   </nav>
 
   <!-- TODAY -->
@@ -69,6 +69,72 @@
         <div class="field">&nbsp;<button class="primary" type="submit">Add</button></div>
       </form>
     </details>
+  </section>
+
+  <!-- MISSION -->
+  <section class="view" id="v-mission">
+    <div class="dash">
+      <article class="panel span-8 mission">
+        <p class="kicker">Mission</p>
+        <h2>Can one person with a model know something a betting market doesn’t?</h2>
+        <p>I’m Ben Smith, a junior at Georgetown Prep in Maryland. I want to study economics and finance, and the idea I keep coming back to is that a market price is a forecast: thousands of people with money on the line, boiled down to one number. If that’s true, it should be very hard for me to beat it. Edge Desk is how I’m testing that.</p>
+        <p>I use college basketball betting markets because they’re a clean place to test it. Every game has a public price before tipoff and a clear result a few hours later, and there are thousands of games a season.</p>
+
+        <h3>The question</h3>
+        <p class="q">Does a model built only on team records add any predictive information beyond the closing betting line in NCAA men’s basketball?</p>
+        <p>If my model knows something the market doesn’t, blending it into the market price should make the forecast more accurate. If the market already knows everything my model knows, the blend will do no better, or worse.</p>
+
+        <h3>Method</h3>
+        <ol class="steps">
+          <li><b>Data.</b> Every Division I game: scores, team records and moneyline odds from ESPN’s public feeds, collected automatically twice a day. Past seasons (2023–24 to 2025–26) are rebuilt the same way, using only information available before each game.</li>
+          <li><b>Three forecasts per game, saved before tipoff.</b> The market’s win probability (the moneyline with the sportsbook’s margin removed), my model’s on its own, and a 70/30 blend of the two. Each one is timestamped and frozen when the game starts.</li>
+          <li><b>Removing the margin.</b> The two sides of a moneyline add up to more than 100%. I remove the extra with the Shin method and check every result with the power and proportional methods too.</li>
+          <li><b>The model (V1).</b> Each team’s record, pulled toward .500 with ten imaginary games, turned into a strength rating, plus a home-court adjustment.</li>
+          <li><b>Scoring.</b> Brier score (the average squared error between forecast and result) for all three forecasts on the same games, with a paired test for whether the difference is real. I also check calibration: whether a team the market makes a 90% favorite actually wins about 90% of the time.</li>
+          <li><b>An honest test.</b> V2 is built only on 2023–24 and 2024–25, checked once on 2025–26, then frozen and pre-registered on Feb 14, 2027. The rest of this season is the final out-of-sample test.</li>
+        </ol>
+
+        <h3>Where it stands</h3>
+        <p id="ms-now">Over 17,120 games the closing line beats my record model in every season, and blending the model in makes the market slightly worse. The heavy-favorite bias I first found mostly disappeared once I removed the margin properly. The next question is whether a better model can add anything at all.</p>
+
+        <h3>Thanks</h3>
+        <p>The design of this project, saving the market’s, my model’s and the blended probability before every game and scoring them with a Brier score, comes from a suggestion by Prof. Rick Borghesi of the University of South Florida, who studies betting markets and point shaving in college basketball. His paper with Bill Dare (2009) is the starting point for my reading.</p>
+        <p class="small muted">I build the site and data pipeline with help from AI coding tools.</p>
+      </article>
+
+      <aside class="span-4 side-col">
+        <div class="panel">
+          <div class="ph"><h3>At a glance</h3></div>
+          <dl class="spec">
+            <dt>Researcher</dt><dd>Ben Smith</dd>
+            <dt>League</dt><dd>NCAA men’s D-I</dd>
+            <dt>Seasons</dt><dd>2023–24 → present</dd>
+            <dt>Games</dt><dd id="ms-n">17,120</dd>
+            <dt>Metric</dt><dd>Brier score</dd>
+            <dt>De-vig</dt><dd>Shin (1993)</dd>
+            <dt>Design input</dt><dd>Prof. R. Borghesi, USF</dd>
+          </dl>
+        </div>
+        <div class="panel">
+          <div class="ph"><h3>Timeline</h3></div>
+          <ol class="tl">
+            <li class="done"><span>Dec 2026</span>Live logging starts · 3 past seasons rebuilt · V1 scored</li>
+            <li><span>Jan 2027</span>Build model V2 on 2023–25</li>
+            <li><span>Feb 14</span>Freeze V2 · pre-registration</li>
+            <li><span>Feb–Apr</span>Out-of-sample test, rest of season</li>
+            <li><span>Jun 2027</span>Paper</li>
+          </ol>
+        </div>
+        <div class="panel">
+          <div class="ph"><h3>Links</h3></div>
+          <ul class="dl mono small">
+            <li><a href="#research">Research data</a></li>
+            <li><a href="https://github.com/benjaminpsmith2010-byte/ncaab-market-efficiency">Analysis repo &amp; paper</a></li>
+            <li><a href="https://github.com/benjaminpsmith2010-byte/Edge-Desk/blob/main/data/README.md">Data dictionary</a></li>
+          </ul>
+        </div>
+      </aside>
+    </div>
   </section>
 
   <!-- RESEARCH DATA -->

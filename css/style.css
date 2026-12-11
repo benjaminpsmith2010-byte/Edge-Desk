@@ -256,3 +256,18 @@ footer.page{font-size:11.5px;font-family:var(--mono);max-width:none}
 .lgb.zoom{color:var(--pen)}
 canvas.ch{touch-action:pan-y}
 tr.hl td{background:var(--pen-soft)}
+
+/* mission */
+.mission{padding:22px 26px;display:flex;flex-direction:column;gap:12px}
+.mission h2{font-size:24px;line-height:1.25;max-width:32ch}
+.mission h3{margin-top:12px;color:var(--pen)}
+.mission p{font-size:15px;line-height:1.65;max-width:72ch}
+.mission .q{font-size:17px;font-weight:600;border-left:3px solid var(--pen);padding:6px 0 6px 14px;background:var(--pen-soft)}
+.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.6;max-width:72ch}
+.steps li::marker{font-family:var(--mono);color:var(--muted);font-size:12px}
+.side-col{display:flex;flex-direction:column;gap:12px}
+.tl{list-style:none;margin:0;padding:0 0 0 14px;border-left:1px solid var(--rule);display:flex;flex-direction:column;gap:10px;font-size:13px}
+.tl li{position:relative}
+.tl li::before{content:"";position:absolute;left:-19px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--card);border:2px solid var(--rule)}
+.tl li.done::before{background:var(--good);border-color:var(--good)}
+.tl span{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
