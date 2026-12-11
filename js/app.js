@@ -1,13 +1,14 @@
 const MODEL = Core.MODEL;
-const LEAGUES = [["nfl","NFL"],["nba","NBA"],["wnba","WNBA"],["nhl","NHL"],["epl","Premier League"],["ncaam","Men’s college hoops"],["ncaaw","Women’s college hoops"],["ufc","UFC"],["mine","Mine"]];
+const LEAGUES = [["ncaam","Men’s college basketball"],["nfl","NFL"],["nba","NBA"],["wnba","WNBA"],["nhl","NHL"],["epl","Premier League"],["mine","Mine"]];
 const ts = t => Date.parse(t.length === 17 ? t.replace("Z", ":00Z") : t);
 
 // ---- state ----
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY = 'edge-desk-v1';
-let S = { bank:1000, kelly:0.25, max:3, cap:15, feed:Core.DEFAULT_MARKET_WEIGHT * 100, league:'nfl', prices:{}, ov:{}, custom:[], log:[], lab:null };
+let S = { bank:1000, kelly:0.25, max:3, cap:15, feed:Core.DEFAULT_MARKET_WEIGHT * 100, league:'ncaam', prices:{}, ov:{}, custom:[], log:[], lab:null };
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) S = Object.assign(S, s); } catch (e) {}
+S.league = 'ncaam';   // every visit opens on men's college basketball
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
 const pct = (p, d = 1) => (p * 100).toFixed(d) + '%';
@@ -188,7 +189,7 @@ function gaps() {
   const out = [];
   events().forEach(e => {
     const f = fair(e);
-    if (!f || f.model == null || f.feedH == null || (e.feed && e.feed.length === 3)) return;
+    if (e.lg !== 'ncaam' || !f || f.model == null || f.feedH == null || (e.feed && e.feed.length === 3)) return;
     out.push({ e, f, d: f.model - f.feedH });
   });
   return out.sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 3);
@@ -218,6 +219,13 @@ function gapLine(m, k) {
     + '</div>';
 }
 function renderPicks() {
+  { const ev = events().filter(e => e.lg === 'ncaam'), fs = ev.map(fair).filter(Boolean);
+    const both = fs.filter(f => f.model != null && f.feedH != null), gap = both.length ? both.reduce((a, f) => a + Math.abs(f.model - f.feedH), 0) / both.length : null;
+    const priced = ev.filter(e => priceOf(e, 0).dec && priceOf(e, 1).dec).length;
+    const tile = (l, v, sub) => `<div class="tile"><span>${l}</span><b>${v}</b><div class="small muted">${sub}</div></div>`;
+    $('#today-strip').innerHTML = tile('Upcoming games', ev.length, 'men’s D-I, next 24 h') + tile('With a price', priced, BOOK + ' moneyline')
+      + tile('Model + market', both.length, 'market = price, or ESPN if none') + tile('Avg |model − market|', gap == null ? '—' : (gap * 100).toFixed(1) + ' pts', 'home win probability')
+      + tile('Logged', RS ? RS.live_logged : '…', 'frozen at tipoff'); }
   const G = gaps(), lg = k => (LEAGUES.find(l => l[0] === k) || [0, k])[1], pc = p => (p * 100).toFixed(0) + '%';
   $('#picks').innerHTML = G.length ? G.map((g, n) => {
     const e = g.e, when = e.t ? new Date(ts(e.t)).toLocaleString([], { weekday:"short", hour:"numeric", minute:"2-digit" }) : "";
@@ -372,10 +380,10 @@ window.addEventListener('hashchange', route);
   $('#st-refresh').textContent = (stale ? 'PIPELINE STALE' : 'PIPELINE OK') + ' · LAST ' + f(new Date(p)).toUpperCase() + ' · NEXT ' + f(runs).toUpperCase(); }
 { const p = ts(DATA.pulled), old = Date.now() - p > 36 * 3600e3;
   $('#pulled').textContent = "Data pulled " + new Date(p).toLocaleString([], { weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit" }) + "." + (old ? " That is more than a day old, so prices and records may have moved." : ""); }
-if (DATA.prices) $('#pxsrc').textContent = "Stored " + BOOK + " prices: " + ["nfl","nba","wnba","nhl","epl","ncaam","ncaaw","ufc"].filter(k => DATA.prices[k]).map(k => (LEAGUES.find(l => l[0] === k) || [0, k])[1] + " from " + DATA.prices[k]).join("; ") + ".";
+if (DATA.prices) $('#pxsrc').textContent = "Stored " + BOOK + " prices: " + ["ncaam","nfl","nba","wnba","nhl","epl"].filter(k => DATA.prices[k]).map(k => (LEAGUES.find(l => l[0] === k) || [0, k])[1] + " from " + DATA.prices[k]).join("; ") + ".";
 setInterval(() => { if (!document.activeElement || !document.activeElement.closest("#events")) renderSlate(); }, 5 * 60e3);
 $('#bk-start').value = S.bank;
-renderSlate(); renderLabTable(); renderLab(); renderBank(); route();
+renderSlate(); renderLabTable(); renderLab(); renderBank(); route(); loadResearch();
 
 // ---- headline numbers for the top panel ----
 fetch('data/research-summary.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
@@ -389,7 +397,7 @@ function loadResearch() {
   if (RS) { drawCal(); drawWeek(); drawGap(); drawBT(); return; }
   if (RS_LOADING) return; RS_LOADING = true;
   fetch('data/research-summary.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
-    RS = d; RS_LOADING = false;
+    RS = d; RS_LOADING = false; renderPicks();
     if (!d) { $('#rs-tiles').innerHTML = '<div class="panel muted">Research data not built yet.</div>'; return; }
     renderResearch();
   }).catch(() => { RS_LOADING = false; $('#rs-tiles').innerHTML = '<div class="panel muted">Couldn’t load the research data.</div>'; });

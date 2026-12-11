@@ -20,8 +20,6 @@ const LEAGUES = [
   ['nhl', 'hockey/nhl', 2, false],
   ['epl', 'soccer/eng.1', 7, false],
   ['ncaam', 'basketball/mens-college-basketball', 1, true, '&groups=50&limit=400'],
-  ['ncaaw', 'basketball/womens-college-basketball', 1, true],
-  ['ufc', 'mma/ufc', 10, false],
 ];
 // tennis isn't here on purpose: espn's tennis feed is shaped totally differently and
 // the tennis tab prices matches from serve %, so you type those in yourself
