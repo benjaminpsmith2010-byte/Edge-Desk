@@ -34,6 +34,12 @@ function closeP(r, method) {
   const over = 1 / a + 1 / h; if (over <= 1 || over > 1.25) return null;
   return METHODS[method]([a, h])[1];
 }
+function openP(r) {
+  if (NOT_A_BOOK.test(r.close_book || '')) return null;
+  const a = Core.parseOdds(r.open_away_ml), h = Core.parseOdds(r.open_home_ml);
+  if (!a || !h) return null; const over = 1 / a + 1 / h; if (over <= 1 || over > 1.25) return null;
+  return Core.devigShin([a, h])[1];
+}
 const finished = rows => rows.filter(r => r.home_win != null && ok(closeP(r, 'shin')) && ok(r.p_model_home));
 
 const brier = (ps, ys) => ps.reduce((a, p, i) => a + (p - ys[i]) ** 2, 0) / ps.length;
@@ -87,6 +93,24 @@ function byGap() {
       blend: r4(brier(g.map(r => Core.blend(closeP(r, 'shin'), r.p_model_home, Core.DEFAULT_MARKET_WEIGHT)), y)) } : null;
   }).filter(Boolean);
 }
+// rq2: heavy favourites (90%+) under each de-vig method
+function flb() {
+  return Object.keys(METHODS).map(method => {
+    const f = all.map(r => { const p = closeP(r, method); return p >= 0.5 ? [p, r.home_win] : [1 - p, 1 - r.home_win]; }).filter(([p]) => p >= 0.9);
+    const exp = f.reduce((a, [p]) => a + p, 0) / f.length, won = f.reduce((a, [, w]) => a + w, 0) / f.length;
+    const se = Math.sqrt(f.reduce((a, [p]) => a + p * (1 - p), 0)) / f.length;
+    return { method, n: f.length, expected: r4(exp), won: r4(won), z: Math.round((won - exp) / se * 100) / 100 };
+  });
+}
+// rq3: opening line vs closing line, and does the model add anything to the opening line?
+function openClose() {
+  const g = all.filter(r => ok(openP(r))), y = g.map(r => r.home_win), w = Core.DEFAULT_MARKET_WEIGHT;
+  const po = g.map(openP), pc = g.map(r => closeP(r, 'shin')), pd = g.map(r => r.p_model_home);
+  const bo = brier(po, y), bc = brier(pc, y), bbo = brier(po.map((p, i) => Core.blend(p, pd[i], w)), y), bbc = brier(pc.map((p, i) => Core.blend(p, pd[i], w)), y);
+  // how far the line moved and whether closing moved toward the result
+  const moved = g.filter((r, i) => Math.abs(pc[i] - po[i]) >= 0.03).length;
+  return { games: g.length, open: r4(bo), close: r4(bc), model: r4(brier(pd, y)), blend_open: r4(bbo), blend_close: r4(bbc), moved_3pts: moved };
+}
 const out = {
   built_utc: new Date().toISOString().slice(0, 16) + 'Z',
   method_note: 'Market chance = closing moneyline with the margin removed by the Shin method. Model = team records only (V1).',
@@ -94,6 +118,8 @@ const out = {
   total: score(all),
   calibration: Object.fromEntries(Object.keys(METHODS).map(m => [m, calibration(all, m)])),
   weekly: weekly(),
+  flb: flb(),
+  open_close: openClose(),
   by_gap: byGap(),
   live_logged: live.length,
   tonight: live.filter(r => r.home_win == null && r.status !== 'canceled' && r.status !== 'postponed')

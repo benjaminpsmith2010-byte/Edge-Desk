@@ -416,6 +416,13 @@ function renderResearch() {
     const em = Math.abs(g.market - g.home_win), ed = Math.abs(g.model - g.home_win);
     return `<tr><td>${new Date(ts(g.t)).toLocaleDateString([], { month: 'short', day: 'numeric' })}</td><td class="txt">${esc(g.away)} at ${esc(g.home)}</td><td>${esc(g.score)}</td><td>${p0(g.market)}</td><td>${p0(g.model)}</td><td class="${ed < em ? 'pos' : 'muted'}">${ed < em ? 'V1' : 'mkt'}</td></tr>`; }).join('')}</tbody>`;
   $('#rs-built').textContent = 'Updated ' + new Date(ts(d.built_utc)).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '. Market probabilities: closing moneyline, Shin de-vig.';
+  if (d.flb) $('#rs-flb').innerHTML = `<thead><tr><th>Method</th><th>n</th><th>Implied</th><th>Observed</th><th>Diff.</th><th>z</th></tr></thead><tbody>${d.flb.map(f => {
+    const g = (f.won - f.expected) * 100, sig = Math.abs(f.z) >= 1.96;
+    return `<tr><td>${esc(f.method)}</td><td>${f.n.toLocaleString()}</td><td>${(f.expected * 100).toFixed(1)}%</td><td>${(f.won * 100).toFixed(1)}%</td><td class="${sig ? (g > 0 ? 'pos' : 'neg') : ''}">${g >= 0 ? '+' : '−'}${Math.abs(g).toFixed(1)} pts</td><td class="${sig ? 'pos' : 'muted'}">${f.z.toFixed(2)}${sig ? '*' : ''}</td></tr>`; }).join('')}</tbody>`;
+  if (d.open_close) { const o = d.open_close, bar = v => `<span class="bar" style="width:${Math.round((v - 0.15) / 0.06 * 100)}%"></span>`;
+    $('#rs-ocn').textContent = 'n = ' + o.games.toLocaleString();
+    $('#rs-oc').innerHTML = `<thead><tr><th>Forecast</th><th>Brier</th><th></th></tr></thead><tbody>${[['Opening line', o.open], ['Closing line', o.close], ['Blend · opening + V1', o.blend_open], ['Blend · closing + V1', o.blend_close], ['Model V1', o.model]]
+      .map(([k, v]) => `<tr><td class="txt">${k}</td><td>${v.toFixed(4)}</td><td class="barc">${bar(v)}</td></tr>`).join('')}<tr><td class="txt muted">Lines that moved 3+ pts</td><td>${o.moved_3pts.toLocaleString()}</td><td></td></tr></tbody>`; }
   drawCal(); drawWeek(); drawGap();
 }
 // calibration: does a team the market makes an X% favourite really win X% of the time?
