@@ -38,7 +38,7 @@
   </p>
 
   <nav class="tabs" aria-label="Views">
-    <a href="#slate">Today</a><a href="#mission">Mission</a><a href="#research">Research data</a><a href="#how">How it works</a><a href="#tools">Tools</a>
+    <a href="#slate">Today</a><a href="#mission">Mission</a><a href="#research">Research data</a><a href="#bankroll">Bankroll</a><a href="#how">How it works</a><a href="#tools">Tools</a>
   </nav>
 
   <!-- TODAY -->
@@ -263,6 +263,24 @@
 
   <!-- BANKROLL -->
   <section class="view" id="v-bankroll">
+    <div class="dash">
+      <div id="bt-tiles" class="kpis span-12"><div class="panel muted">Loading…</div></div>
+
+      <div class="panel span-12">
+        <div class="ph"><h3>RQ1 · RQ2 · Cumulative profit, $1 on every bet at the closing price</h3>
+          <span class="lg"><button type="button" class="lgb" data-b="v1" aria-pressed="true"><i class="sw warn"></i>V1 value</button><button type="button" class="lgb" data-b="blend" aria-pressed="true"><i class="sw good"></i>blend value</button><button type="button" class="lgb" data-b="fav" aria-pressed="true"><i class="sw pen"></i>every favorite</button><button type="button" class="lgb" data-b="dog" aria-pressed="true"><i class="sw bad"></i>every underdog</button></span></div>
+        <canvas id="bt-chart" class="ch" style="height:320px" role="img" aria-label="Cumulative profit of each betting strategy over every game since 2023"></canvas>
+      </div>
+
+      <div class="panel span-12 tblwrap">
+        <div class="ph"><h3>Strategy results · 2023–24 to present</h3><span class="lg mono" id="bt-n"></span></div>
+        <table id="bt-tbl" class="dense"></table>
+      </div>
+    </div>
+
+    <details class="panel sim">
+      <summary>Simulator · bankroll paths for a given edge</summary>
+
     <p class="lede">2,000 simulated seasons. Stakes use the win rate you think you have, results use the real one.</p>
     <div class="panel grid cols">
       <label class="field" for="bk-start">Starting bankroll ($)<input id="bk-start" inputmode="decimal"></label>
@@ -279,6 +297,7 @@
       <p class="small muted">Bands: middle 50% and 90% of seasons. Line: median. Dashed: start.</p>
     </div>
     <div id="bktiles" class="grid cols"></div>
+      </details>
   </section>
 
   <footer class="page"><b id="pulled"></b> Data: ESPN. <span id="pxsrc"></span> Not betting advice. Ben Smith · <a href="https://github.com/benjaminpsmith2010-byte/Edge-Desk">GitHub</a></footer>

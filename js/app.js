@@ -355,13 +355,13 @@ window.addEventListener('resize', drawBank);
 new MutationObserver(drawBank).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
 
 // ---- routing ----
-const VIEWS = ['slate', 'mission', 'research', 'how', 'tools'];
+const VIEWS = ['slate', 'mission', 'research', 'bankroll', 'how', 'tools'];
 function route() {
-  let v = location.hash.slice(1); if (v === 'odds-lab' || v === 'bankroll') v = 'tools';
+  let v = location.hash.slice(1); if (v === 'odds-lab') v = 'tools';
   if (!VIEWS.includes(v)) v = 'slate';
-  VIEWS.forEach(n => n === 'tools' ? ['odds-lab', 'bankroll'].forEach(t => $('#v-' + t).classList.toggle('on', v === 'tools')) : $('#v-' + n).classList.toggle('on', n === v));
+  VIEWS.forEach(n => $('#v-' + (n === 'tools' ? 'odds-lab' : n)).classList.toggle('on', n === v));
   $$('nav.tabs a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  if (v === 'tools') drawBank();
+  if (v === 'bankroll') { drawBank(); loadResearch(); }
   if (v === 'research') loadResearch();
 }
 window.addEventListener('hashchange', route);
@@ -386,7 +386,7 @@ fetch('data/research-summary.json', { cache: 'no-store' }).then(r => r.ok ? r.js
 
 // ---- research data tab (men's college basketball). reads data/research-summary.json ----
 function loadResearch() {
-  if (RS) { drawCal(); drawWeek(); drawGap(); return; }
+  if (RS) { drawCal(); drawWeek(); drawGap(); drawBT(); return; }
   if (RS_LOADING) return; RS_LOADING = true;
   fetch('data/research-summary.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
     RS = d; RS_LOADING = false;
@@ -427,6 +427,7 @@ function renderResearch() {
     $('#rs-ocn').textContent = 'n = ' + o.games.toLocaleString();
     $('#rs-oc').innerHTML = `<thead><tr><th>Forecast</th><th>Brier</th><th></th></tr></thead><tbody>${[['Opening line', o.open], ['Closing line', o.close], ['Blend · opening + V1', o.blend_open], ['Blend · closing + V1', o.blend_close], ['Model V1', o.model]]
       .map(([k, v]) => `<tr><td class="txt">${k}</td><td>${v.toFixed(4)}</td><td class="barc">${bar(v)}</td></tr>`).join('')}<tr><td class="txt muted">Lines that moved 3+ pts</td><td>${o.moved_3pts.toLocaleString()}</td><td></td></tr></tbody>`; }
+  renderBT();
   drawCal(); drawWeek(); drawGap();
 }
 // calibration: does a team the market makes an X% favourite really win X% of the time?
@@ -459,16 +460,16 @@ function drawCal() {
     return `<tr data-i="${i}" class="${i === hv ? 'hl' : ''}"><td>${Math.round(b.lo * 100)}–${Math.round(b.hi * 100)}%</td><td>${b.n.toLocaleString()}</td><td>${(b.expected * 100).toFixed(1)}%</td><td>${(b.won * 100).toFixed(1)}%</td><td class="${Math.abs(gap) >= 1.5 ? (gap > 0 ? 'pos' : 'neg') : ''}">${gap >= 0 ? '+' : '−'}${Math.abs(gap).toFixed(1)} pts</td></tr>`; }).join('')}</tbody>`;
 }
 $('#rs-method').addEventListener('change', drawCal);
-window.addEventListener('resize', () => { drawCal(); drawWeek(); drawGap(); });
+window.addEventListener('resize', () => { drawCal(); drawWeek(); drawGap(); drawBT(); });
 // hovering a calibration table row lights up the chart point
 $('#rs-caltbl').addEventListener('pointerover', ev => { const tr = ev.target.closest('tr[data-i]'); if (!tr) return; HOV['rs-cal'] = +tr.dataset.i; drawCal(); showTip('rs-cal', +tr.dataset.i); });
 $('#rs-caltbl').addEventListener('pointerleave', () => { HOV['rs-cal'] = null; drawCal(); hideTip('rs-cal'); });
 
 // shared chart frame: returns drawing helpers for a canvas with y gridlines
-function frame(id, ymin, ymax, ticks, fmt) {
+function frame(id, ymin, ymax, ticks, fmt, ml = 46) {
   const c = $(id), dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight; if (!W) return null;
   c.width = W * dpr; c.height = H * dpr; const x = c.getContext('2d'); x.scale(dpr, dpr); x.clearRect(0, 0, W, H);
-  const m = { l: 46, r: 10, t: 8, b: 26 }, Y = v => H - m.b - (H - m.t - m.b) * (v - ymin) / (ymax - ymin);
+  const m = { l: ml, r: 10, t: 8, b: 26 }, Y = v => H - m.b - (H - m.t - m.b) * (v - ymin) / (ymax - ymin);
   x.font = '10.5px ' + css('--mono');
   ticks.forEach(v => { x.strokeStyle = css('--line'); x.lineWidth = 1; x.beginPath(); x.moveTo(m.l, Y(v)); x.lineTo(W - m.r, Y(v)); x.stroke();
     x.fillStyle = css('--muted'); x.textAlign = 'right'; x.textBaseline = 'middle'; x.fillText(fmt(v), m.l - 6, Y(v)); });
@@ -545,10 +546,52 @@ function interactive(id, redraw) {
 }
 interactive('bkchart', () => drawBank()); interactive('rs-week', () => drawWeek()); interactive('rs-cal', () => drawCal()); interactive('rs-gap', () => drawGap());
 $('#rs-zoom').addEventListener('click', () => { if (ZOOM) { ZOOM = null; drawWeek(); } });
-$$('.lgb').forEach(b => b.addEventListener('click', () => {
+$$('.lgb[data-s]').forEach(b => b.addEventListener('click', () => {
   const k = b.dataset.s; HIDE[k] = !HIDE[k];
   if (SERIES.every(([s]) => HIDE[s])) HIDE[k] = false;   // keep at least one series on
   $$('.lgb[data-s="' + k + '"]').forEach(x => x.setAttribute('aria-pressed', String(!HIDE[k])));
   drawWeek(); drawGap();
 }));
 
+
+// ---- bankroll backtest (research-summary.json -> backtest) ----
+var BHIDE = {};
+const BTCOL = { v1: '--warn', blend: '--good', fav: '--pen', dog: '--bad' };
+function renderBT() {
+  const B = RS && RS.backtest; if (!B) return; const by = k => B.strategies.find(x => x.key === k);
+  const roi = s => (s.roi >= 0 ? '+' : '−') + Math.abs(s.roi * 100).toFixed(1) + '%';
+  const tile = (l, v, sub, c = '') => `<div class="tile"><span>${l}</span><b class="${c}">${v}</b><div class="small muted">${sub}</div></div>`;
+  const v1 = by('v1'), bl = by('blend'), fa = by('fav'), dg = by('dog'), f9 = by('fav90'), d9 = by('dog90');
+  $('#bt-tiles').innerHTML = tile('V1 value bets', v1.bets.toLocaleString(), 'model ≥ 2 pts over the price')
+    + tile('ROI · V1', roi(v1), '±' + (v1.ci * 100).toFixed(1) + '% (95%)', 'neg')
+    + tile('ROI · blend', roi(bl), '±' + (bl.ci * 100).toFixed(1) + '% · ' + bl.bets.toLocaleString() + ' bets', 'neg')
+    + tile('ROI · 90%+ favorites', roi(f9), '±' + (f9.ci * 100).toFixed(1) + '%', f9.roi >= 0 ? 'pos' : '')
+    + tile('ROI · longshots <10%', roi(d9), '±' + (d9.ci * 100).toFixed(1) + '%', 'neg');
+  $('#bt-n').textContent = B.games.toLocaleString() + ' games';
+  $('#bt-tbl').innerHTML = `<thead><tr><th>Strategy</th><th>Bets</th><th>Win %</th><th>Profit ($1 bets)</th><th>ROI</th><th>95% CI</th></tr></thead><tbody>${B.strategies.map(s =>
+    `<tr><td class="txt">${esc(s.label)}</td><td>${s.bets.toLocaleString()}</td><td>${(s.wins / s.bets * 100).toFixed(1)}%</td><td class="${s.units >= 0 ? 'pos' : 'neg'}">${s.units >= 0 ? '+' : '−'}$${Math.abs(s.units).toLocaleString(undefined, { maximumFractionDigits: 0 })}</td><td class="${s.roi >= 0 ? 'pos' : 'neg'}">${roi(s)}</td><td class="muted">[${((s.roi - s.ci) * 100).toFixed(1)}%, ${((s.roi + s.ci) * 100).toFixed(1)}%]</td></tr>`).join('')}</tbody>`;
+  drawBT();
+}
+function drawBT() {
+  const B = RS && RS.backtest; if (!B) return; const hv = HOV['bt-chart'];
+  const S = B.strategies.filter(s => BTCOL[s.key] && !BHIDE[s.key]); if (!S.length) return;
+  const lo = Math.min(0, ...S.flatMap(s => s.path)), hi = Math.max(0, ...S.flatMap(s => s.path));
+  const span = hi - lo || 1, stepT = [100, 250, 500, 1000].find(t => span / t <= 6) || 1000;
+  const ticks = []; for (let t = Math.floor(lo / stepT) * stepT; t <= hi + 1e-9; t += stepT) ticks.push(t);
+  const F = frame('#bt-chart', ticks[0], Math.max(ticks[ticks.length - 1], hi), ticks, v => (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString(), 62); if (!F) return;
+  const { x, W, H, m, Y } = F, N = S[0].path.length, X = i => m.l + (W - m.l - m.r) * i / (N - 1);
+  B.seasons.forEach((s, k) => { if (k) { x.strokeStyle = css('--rule'); x.setLineDash([2, 3]); x.beginPath(); x.moveTo(X(s.at), m.t); x.lineTo(X(s.at), H - m.b); x.stroke(); x.setLineDash([]); }
+    const end = k + 1 < B.seasons.length ? B.seasons[k + 1].at : N - 1; x.fillStyle = css('--muted'); x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText(s.label.replace(' (to date)', ''), (X(s.at) + X(end)) / 2, H - m.b + 8); });
+  x.strokeStyle = css('--muted'); x.lineWidth = 1; x.beginPath(); x.moveTo(m.l, Y(0)); x.lineTo(W - m.r, Y(0)); x.stroke();
+  if (hv != null) { x.setLineDash([2, 3]); x.beginPath(); x.moveTo(X(hv), m.t); x.lineTo(X(hv), H - m.b); x.stroke(); x.setLineDash([]); }
+  S.forEach(s => { x.strokeStyle = css(BTCOL[s.key]); x.lineWidth = 2; x.lineJoin = 'round'; x.beginPath(); s.path.forEach((v, i) => x[i ? 'lineTo' : 'moveTo'](X(i), Y(v))); x.stroke();
+    if (hv != null) { x.fillStyle = css(BTCOL[s.key]); x.beginPath(); x.arc(X(hv), Y(s.path[hv]), 4, 0, 7); x.fill(); }
+    const L = s.path.length - 1; x.fillStyle = css(BTCOL[s.key]); x.beginPath(); x.arc(X(L), Y(s.path[L]), 3, 0, 7); x.fill(); });
+  GEO['bt-chart'] = { hit: mx => Math.max(0, Math.min(N - 1, Math.round((mx - m.l) / ((W - m.l - m.r) / (N - 1))))),
+    tip: i => { const g = Math.min(B.games, i * B.step), sea = B.seasons.filter(s => s.at <= i).pop();
+      return { x: X(i), y: Y(Math.max(...S.map(s => s.path[i]))), html: `<b>After ${g.toLocaleString()} games</b><span>season</span>${esc(sea ? sea.label : '')}` + S.map(s => `<span><i class="sw" style="background:var(${BTCOL[s.key]})"></i>${esc(s.label.toLowerCase())}</span>${s.path[i] < 0 ? '−' : '+'}$${Math.abs(s.path[i]).toLocaleString()}`).join('') }; } };
+}
+interactive('bt-chart', () => drawBT());
+$$('.lgb[data-b]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.b; BHIDE[k] = !BHIDE[k];
+  if (Object.keys(BTCOL).every(s => BHIDE[s])) BHIDE[k] = false; b.setAttribute('aria-pressed', String(!BHIDE[k])); drawBT(); }));
+$('details.sim').addEventListener('toggle', drawBank);

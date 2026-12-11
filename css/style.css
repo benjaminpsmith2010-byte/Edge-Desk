@@ -279,3 +279,6 @@ td.barc{width:45%}
   .mission{padding:16px}
   .research h2{font-size:17px}
 }
+.sw.bad{background:var(--bad)}
+.sim>summary{cursor:pointer;font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.sim[open]{display:flex;flex-direction:column;gap:14px}

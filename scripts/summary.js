@@ -133,6 +133,35 @@ function openClose() {
   const moved = g.filter((r, i) => Math.abs(pc[i] - po[i]) >= 0.03).length;
   return { games: g.length, open: r4(bo), close: r4(bc), model: r4(brier(pd, y)), blend_open: r4(bbo), blend_close: r4(bbc), moved_3pts: moved };
 }
+// bankroll backtest: $1 flat bets at the real closing price (vig included), every season in order
+function backtest() {
+  const g = all.slice().sort((a, b) => a.tipoff_utc.localeCompare(b.tipoff_utc));
+  const dec = r => [Core.parseOdds(r.close_away_ml), Core.parseOdds(r.close_home_ml)];
+  const value = pf => (r, d) => { const p = pf(r), e = [(1 - p) - 1 / d[0], p - 1 / d[1]], i = e[1] > e[0] ? 1 : 0; return e[i] >= 0.02 ? i : null; };
+  const mk = r => closeP(r, 'shin'), w = Core.DEFAULT_MARKET_WEIGHT;
+  const S = [
+    ['v1', 'Model V1 value bets', value(r => r.p_model_home)],
+    ['blend', 'Blend value bets', value(r => Core.blend(mk(r), r.p_model_home, w))],
+    ['fav', 'Every favorite', (r, d) => d[1] < d[0] ? 1 : 0],
+    ['dog', 'Every underdog', (r, d) => d[1] < d[0] ? 0 : 1],
+    ['fav90', '90%+ favorites', r => mk(r) >= 0.9 ? 1 : mk(r) <= 0.1 ? 0 : null],
+    ['dog90', 'Longshots under 10%', r => mk(r) >= 0.9 ? 0 : mk(r) <= 0.1 ? 1 : null],
+    ['home', 'Every home team', () => 1],
+  ];
+  const step = Math.max(1, Math.floor(g.length / 300)), seasons = [];
+  g.forEach((r, i) => { const lab = SEASONS.find(([, rows]) => rows.includes(r)); const l = lab ? lab[0] : ''; if (!seasons.length || seasons[seasons.length - 1].label !== l) seasons.push({ label: l, start: i }); });
+  const strategies = S.map(([key, label, pick]) => {
+    let n = 0, units = 0, wins = 0, sq = 0; const path = [];
+    g.forEach((r, i) => {
+      const d = dec(r), side = pick(r, d);
+      if (side != null) { const won = (side === 1) === (r.home_win === 1), ret = won ? d[side] - 1 : -1; n++; units += ret; sq += ret * ret; if (won) wins++; }
+      if (i % step === 0 || i === g.length - 1) path.push(Math.round(units * 10) / 10);
+    });
+    const m = units / n, sd = Math.sqrt((sq - n * m * m) / (n - 1));
+    return { key, label, bets: n, wins, units: Math.round(units * 10) / 10, roi: r4(m), ci: r4(1.96 * sd / Math.sqrt(n)), path };
+  });
+  return { games: g.length, step, seasons: seasons.map(x => ({ label: x.label, at: Math.floor(x.start / step) })), strategies };
+}
 const out = {
   built_utc: new Date().toISOString().slice(0, 16) + 'Z',
   method_note: 'Market chance = closing moneyline with the margin removed by the Shin method. Model = team records only (V1).',
@@ -142,6 +171,7 @@ const out = {
   weekly: weekly(),
   flb: flb(),
   open_close: openClose(),
+  backtest: backtest(),
   by_gap: byGap(),
   live_logged: live.length,
   tonight: live.filter(r => r.home_win == null && r.status !== 'canceled' && r.status !== 'postponed')
