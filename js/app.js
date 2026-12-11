@@ -358,6 +358,11 @@ function route() {
   if (v === 'research') loadResearch();
 }
 window.addEventListener('hashchange', route);
+{ const p = ts(DATA.pulled), nx = new Date(); nx.setUTCSeconds(0, 0);
+  const runs = [[11, 17], [21, 17]].map(([h, mi]) => { const d = new Date(nx); d.setUTCHours(h, mi); if (d <= nx) d.setUTCDate(d.getUTCDate() + 1); return d; }).sort((a, b) => a - b)[0];
+  const f = d => d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const stale = Date.now() - p > 36 * 3600e3; if (stale) document.querySelector('.live').style.background = 'var(--warn)';
+  $('#st-refresh').textContent = (stale ? 'PIPELINE STALE' : 'PIPELINE OK') + ' · LAST ' + f(new Date(p)).toUpperCase() + ' · NEXT ' + f(runs).toUpperCase(); }
 { const p = ts(DATA.pulled), old = Date.now() - p > 36 * 3600e3;
   $('#pulled').textContent = "Data pulled " + new Date(p).toLocaleString([], { weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit" }) + "." + (old ? " That is more than a day old, so prices and records may have moved." : ""); }
 if (DATA.prices) $('#pxsrc').textContent = "Stored " + BOOK + " prices: " + ["nfl","nba","wnba","nhl","epl","ncaam","ncaaw","ufc"].filter(k => DATA.prices[k]).map(k => (LEAGUES.find(l => l[0] === k) || [0, k])[1] + " from " + DATA.prices[k]).join("; ") + ".";
@@ -373,7 +378,7 @@ fetch('data/research-summary.json', { cache: 'no-store' }).then(r => r.ok ? r.js
 
 // ---- research data tab (men's college basketball). reads data/research-summary.json ----
 function loadResearch() {
-  if (RS) { drawCal(); return; }
+  if (RS) { drawCal(); drawWeek(); drawGap(); return; }
   if (RS_LOADING) return; RS_LOADING = true;
   fetch('data/research-summary.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
     RS = d; RS_LOADING = false;
@@ -384,23 +389,28 @@ function loadResearch() {
 function renderResearch() {
   const d = RS, T = d.total, f3 = x => x == null ? '—' : x.toFixed(3);
   const tile = (l, v, s, c = '') => `<div class="tile"><span>${l}</span><b class="${c}">${v}</b><div class="small muted">${s}</div></div>`;
-  $('#rs-tiles').innerHTML = tile('Games', T.games.toLocaleString(), d.seasons.length + ' seasons')
-    + tile('Market', f3(T.market), 'Brier', 'pos')
-    + tile('Model V1', f3(T.model), 'Brier')
-    + tile('Blend ' + Math.round(Core.DEFAULT_MARKET_WEIGHT * 100) + '/' + Math.round((1 - Core.DEFAULT_MARKET_WEIGHT) * 100), f3(T.blend), 'Brier', T.blend < T.market ? 'pos' : 'neg')
-    + tile('Live log', d.live_logged.toLocaleString(), 'pending forecasts');
-  $('#rs-seasons').innerHTML = `<thead><tr><th>Season</th><th>Games</th><th>Market</th><th>Model V1</th><th>Blend</th><th>Winner</th></tr></thead><tbody>${d.seasons.map(s =>
-    `<tr><td class="txt">${esc(s.label)}</td><td>${s.games.toLocaleString()}</td><td>${f3(s.market)}</td><td>${f3(s.model)}</td><td>${f3(s.blend)}</td><td class="txt ${s.blend < s.market ? 'pos' : ''}">${s.blend < s.market ? 'blend' : 'market'}</td></tr>`).join('')}</tbody>`;
+  const dB = T.blend - T.market, skill = 1 - T.market / 0.25, mskill = 1 - T.model / 0.25;
+  $('#rs-tiles').innerHTML = tile('Games (n)', T.games.toLocaleString(), d.seasons.length + ' seasons · D-I')
+    + tile('Brier · market', f3(T.market), 'skill ' + (skill * 100).toFixed(1) + '% vs coin flip', 'pos')
+    + tile('Brier · model V1', f3(T.model), 'skill ' + (mskill * 100).toFixed(1) + '% vs coin flip')
+    + tile('Brier · blend', f3(T.blend), Math.round(Core.DEFAULT_MARKET_WEIGHT * 100) + '/' + Math.round((1 - Core.DEFAULT_MARKET_WEIGHT) * 100) + ' log-odds')
+    + tile('Δ blend − market', (dB >= 0 ? '+' : '−') + Math.abs(dB).toFixed(4), dB >= 0 ? 'model adds no information' : 'model adds information', dB >= 0 ? 'neg' : 'pos')
+    + tile('Live log', d.live_logged.toLocaleString(), 'pending pre-game forecasts');
+  $('#rs-spec').innerHTML = [['Source', 'ESPN scoreboard + odds API'], ['Market', 'closing moneyline'], ['De-vig', 'Shin (1993)'], ['Model', 'record, k=10, h=0.40'], ['Blend', 'w = ' + Core.DEFAULT_MARKET_WEIGHT + ', log-odds'], ['Metric', 'Brier score']]
+    .map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
+  $('#rs-ncount').textContent = d.tonight.length + ' pending';
+  $('#rs-seasons').innerHTML = `<thead><tr><th>Season</th><th>n</th><th>Mkt</th><th>V1</th><th>Blend</th><th></th></tr></thead><tbody>${d.seasons.map(s =>
+    `<tr><td class="txt">${esc(s.label)}</td><td>${s.games.toLocaleString()}</td><td>${f3(s.market)}</td><td>${f3(s.model)}</td><td>${f3(s.blend)}</td><td class="${s.blend < s.market ? 'pos' : 'muted'}">${s.blend < s.market ? 'blend' : 'mkt'}</td></tr>`).join('')}</tbody>`;
   const p0 = x => x == null ? '<span class="muted">—</span>' : Math.round(x * 100) + '%';
   const when = t => new Date(ts(t)).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
-  $('#rs-tonight').innerHTML = d.tonight.length ? `<thead><tr><th>Tipoff</th><th>Game</th><th>P(home) market</th><th>ESPN</th><th>Model</th><th>Blend</th></tr></thead><tbody>${d.tonight.map(g =>
+  $('#rs-tonight').innerHTML = d.tonight.length ? `<thead><tr><th>Tipoff</th><th>Game</th><th>Mkt</th><th>ESPN</th><th>V1</th><th>Blend</th></tr></thead><tbody>${d.tonight.map(g =>
     `<tr><td>${when(g.t)}</td><td class="txt">${esc(g.away)} at ${esc(g.home)}</td><td>${g.market == null ? '<span class="muted">—</span>' : p0(g.market)}</td><td>${p0(g.espn)}</td><td>${p0(g.model)}</td><td>${p0(g.blend)}</td></tr>`).join('')}</tbody>`
     : '<tbody><tr><td class="txt muted">No upcoming games logged right now.</td></tr></tbody>';
-  $('#rs-latest').innerHTML = `<thead><tr><th>Date</th><th>Game</th><th>Final</th><th>P(home) market</th><th>Model</th><th>Closer</th></tr></thead><tbody>${d.latest.map(g => {
+  $('#rs-latest').innerHTML = `<thead><tr><th>Date</th><th>Game</th><th>Final</th><th>Mkt</th><th>V1</th><th>Closer</th></tr></thead><tbody>${d.latest.map(g => {
     const em = Math.abs(g.market - g.home_win), ed = Math.abs(g.model - g.home_win);
-    return `<tr><td>${new Date(ts(g.t)).toLocaleDateString([], { month: 'short', day: 'numeric' })}</td><td class="txt">${esc(g.away)} at ${esc(g.home)}</td><td>${esc(g.score)}</td><td>${p0(g.market)}</td><td>${p0(g.model)}</td><td class="txt ${ed < em ? 'pos' : ''}">${ed < em ? 'model' : 'market'}</td></tr>`; }).join('')}</tbody>`;
+    return `<tr><td>${new Date(ts(g.t)).toLocaleDateString([], { month: 'short', day: 'numeric' })}</td><td class="txt">${esc(g.away)} at ${esc(g.home)}</td><td>${esc(g.score)}</td><td>${p0(g.market)}</td><td>${p0(g.model)}</td><td class="${ed < em ? 'pos' : 'muted'}">${ed < em ? 'V1' : 'mkt'}</td></tr>`; }).join('')}</tbody>`;
   $('#rs-built').textContent = 'Updated ' + new Date(ts(d.built_utc)).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '. Market probabilities: closing moneyline, Shin de-vig.';
-  drawCal();
+  drawCal(); drawWeek(); drawGap();
 }
 // calibration: does a team the market makes an X% favourite really win X% of the time?
 function drawCal() {
@@ -426,5 +436,46 @@ function drawCal() {
     return `<tr><td>${Math.round(b.lo * 100)}–${Math.round(b.hi * 100)}%</td><td>${b.n.toLocaleString()}</td><td>${(b.expected * 100).toFixed(1)}%</td><td>${(b.won * 100).toFixed(1)}%</td><td class="${Math.abs(gap) >= 1.5 ? (gap > 0 ? 'pos' : 'neg') : ''}">${gap >= 0 ? '+' : '−'}${Math.abs(gap).toFixed(1)} pts</td></tr>`; }).join('')}</tbody>`;
 }
 $('#rs-method').addEventListener('change', drawCal);
-window.addEventListener('resize', drawCal);
+window.addEventListener('resize', () => { drawCal(); drawWeek(); drawGap(); });
+
+// shared chart frame: returns drawing helpers for a canvas with y gridlines
+function frame(id, ymin, ymax, ticks, fmt) {
+  const c = $(id), dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight; if (!W) return null;
+  c.width = W * dpr; c.height = H * dpr; const x = c.getContext('2d'); x.scale(dpr, dpr); x.clearRect(0, 0, W, H);
+  const m = { l: 46, r: 10, t: 8, b: 26 }, Y = v => H - m.b - (H - m.t - m.b) * (v - ymin) / (ymax - ymin);
+  x.font = '10.5px ' + css('--mono');
+  ticks.forEach(v => { x.strokeStyle = css('--line'); x.lineWidth = 1; x.beginPath(); x.moveTo(m.l, Y(v)); x.lineTo(W - m.r, Y(v)); x.stroke();
+    x.fillStyle = css('--muted'); x.textAlign = 'right'; x.textBaseline = 'middle'; x.fillText(fmt(v), m.l - 6, Y(v)); });
+  return { x, W, H, m, Y };
+}
+function drawWeek() {
+  if (!RS || !RS.weekly) return; const D = RS.weekly;
+  const F = frame('#rs-week', 0.06, 0.29, [0.10, 0.15, 0.20, 0.25], v => v.toFixed(2)); if (!F) return;
+  const { x, W, H, m, Y } = F, X = i => m.l + (W - m.l - m.r) * i / (D.length - 1);
+  // season bands and labels
+  let start = 0;
+  D.forEach((w, i) => { if (i === D.length - 1 || D[i + 1].season !== w.season) {
+    if (start > 0) { x.strokeStyle = css('--rule'); x.setLineDash([2, 3]); x.beginPath(); x.moveTo(X(start) - 3, m.t); x.lineTo(X(start) - 3, H - m.b); x.stroke(); x.setLineDash([]); }
+    x.fillStyle = css('--muted'); x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText(w.season.replace(' (to date)', ''), (X(start) + X(i)) / 2, H - m.b + 8); start = i + 1; } });
+  x.setLineDash([4, 4]); x.strokeStyle = css('--muted'); x.beginPath(); x.moveTo(m.l, Y(0.25)); x.lineTo(W - m.r, Y(0.25)); x.stroke(); x.setLineDash([]);
+  x.fillStyle = css('--muted'); x.textAlign = 'right'; x.textBaseline = 'bottom'; x.fillText('coin flip', W - m.r, Y(0.25) - 2);
+  [['model', css('--warn')], ['market', css('--pen')]].forEach(([k, col]) => {
+    x.strokeStyle = col; x.lineWidth = 1.8; x.lineJoin = 'round'; x.beginPath();
+    D.forEach((w, i) => { const brk = i > 0 && D[i - 1].season !== w.season; x[i === 0 || brk ? 'moveTo' : 'lineTo'](X(i), Y(w[k])); }); x.stroke();
+    D.forEach((w, i) => { x.fillStyle = col; x.beginPath(); x.arc(X(i), Y(w[k]), 1.8, 0, 7); x.fill(); });
+  });
+}
+function drawGap() {
+  if (!RS || !RS.by_gap) return; const B = RS.by_gap;
+  const F = frame('#rs-gap', 0, 0.25, [0, 0.05, 0.10, 0.15, 0.20, 0.25], v => v.toFixed(2)); if (!F) return;
+  const { x, W, H, m, Y } = F, slot = (W - m.l - m.r) / B.length, bw = Math.min(22, slot / 3.2);
+  B.forEach((b, i) => {
+    const cx = m.l + slot * (i + 0.5);
+    [['market', css('--pen'), -1], ['model', css('--warn'), 1]].forEach(([k, col, sd]) => {
+      x.fillStyle = col; x.globalAlpha = 0.9; x.fillRect(cx + (sd < 0 ? -bw - 1 : 1), Y(b[k]), bw, Y(0) - Y(b[k])); x.globalAlpha = 1; });
+    x.fillStyle = css('--muted'); x.textAlign = 'center'; x.textBaseline = 'top';
+    x.fillText(Math.round(b.lo * 100) + (b.hi ? '–' + Math.round(b.hi * 100) : '+') + ' pts', cx, H - m.b + 6);
+    x.fillText('n=' + b.n.toLocaleString(), cx, m.t);
+  });
+}
 new MutationObserver(drawCal).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

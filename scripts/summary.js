@@ -57,12 +57,41 @@ function calibration(rows, method) {
 }
 
 const all = SEASONS.flatMap(([, rows]) => finished(rows));
+
+// weekly brier, every season in a row (weeks start monday, eastern-ish via utc-5)
+function weekly() {
+  const out = [];
+  for (const [label, rows] of SEASONS) {
+    const wk = new Map();
+    for (const r of finished(rows)) {
+      const d = new Date(Date.parse(r.tipoff_utc.length === 17 ? r.tipoff_utc.replace('Z', ':00Z') : r.tipoff_utc) - 5 * 3600e3);
+      d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); const k = d.toISOString().slice(0, 10);
+      const w = wk.get(k) || { week: k, season: label, n: 0, m: 0, d: 0 }; wk.set(k, w);
+      w.n++; w.m += (closeP(r, 'shin') - r.home_win) ** 2; w.d += (r.p_model_home - r.home_win) ** 2;
+    }
+    [...wk.values()].sort((a, b) => a.week.localeCompare(b.week)).filter(w => w.n >= 20)
+      .forEach(w => out.push({ week: w.week, season: label, n: w.n, market: r4(w.m / w.n), model: r4(w.d / w.n) }));
+  }
+  return out;
+}
+// when the model and the market disagree by more, who is closer?
+function byGap() {
+  const E = [0, 0.05, 0.1, 0.15, 0.2, 0.3, 1];
+  return E.slice(0, -1).map((lo, i) => {
+    const g = all.filter(r => { const x = Math.abs(r.p_model_home - closeP(r, 'shin')); return x >= lo && x < E[i + 1]; });
+    const y = g.map(r => r.home_win);
+    return g.length ? { lo, hi: E[i + 1] === 1 ? null : E[i + 1], n: g.length,
+      market: r4(brier(g.map(r => closeP(r, 'shin')), y)), model: r4(brier(g.map(r => r.p_model_home), y)) } : null;
+  }).filter(Boolean);
+}
 const out = {
   built_utc: new Date().toISOString().slice(0, 16) + 'Z',
   method_note: 'Market chance = closing moneyline with the margin removed by the Shin method. Model = team records only (V1).',
   seasons: SEASONS.map(([label, rows]) => Object.assign({ label }, score(finished(rows)))),
   total: score(all),
   calibration: Object.fromEntries(Object.keys(METHODS).map(m => [m, calibration(all, m)])),
+  weekly: weekly(),
+  by_gap: byGap(),
   live_logged: live.length,
   tonight: live.filter(r => r.home_win == null && r.status !== 'canceled' && r.status !== 'postponed')
     .sort((a, b) => a.tipoff_utc.localeCompare(b.tipoff_utc)).slice(0, 40)

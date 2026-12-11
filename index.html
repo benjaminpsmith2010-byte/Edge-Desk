@@ -7,22 +7,22 @@
 <meta name="description" content="A sports odds notebook by Ben Smith. Fair win chances, break-even prices, and the math behind both, refreshed every morning.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;0,8..60,800;1,8..60,400&family=Libre+Franklin:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div class="wrap">
-  <header class="masthead">
-    <h1>Edge Desk</h1>
-    <p class="sub">Sports forecasting and market-efficiency research. Ben Smith.</p>
+  <header class="topbar">
+    <div class="brand"><span class="logo" aria-hidden="true"></span><h1>Edge Desk</h1><span class="sub">Market-efficiency research · NCAA men’s basketball · Ben Smith</span></div>
+    <div class="status mono"><span class="live" aria-hidden="true"></span><span id="st-refresh"></span></div>
   </header>
 
   <section class="research panel" aria-labelledby="rq-h">
-    <p class="kicker">Research question</p>
-    <h2 id="rq-h">Does a team-record model add information to NCAA basketball closing lines?</h2>
-    <p id="rq-result" class="rq-result mono"></p>
-    <p class="small"><a href="#research">Results</a> · <a href="https://github.com/benjaminpsmith2010-byte/Edge-Desk/blob/main/data/README.md">Data</a> · <a href="https://github.com/benjaminpsmith2010-byte/ncaab-market-efficiency">Code &amp; paper</a></p>
+    <div><p class="kicker">Research question</p>
+    <h2 id="rq-h">Does a team-record model add information to NCAA basketball closing lines?</h2></div>
+    <div class="rq-side"><p id="rq-result" class="rq-result mono"></p>
+    <p class="small"><a href="#research">Results</a> · <a href="https://github.com/benjaminpsmith2010-byte/Edge-Desk/blob/main/data/README.md">Data</a> · <a href="https://github.com/benjaminpsmith2010-byte/ncaab-market-efficiency">Code &amp; paper</a></p></div>
   </section>
 
   <p class="setup" aria-label="Blend setting">
@@ -72,45 +72,59 @@
 
   <!-- RESEARCH DATA -->
   <section class="view" id="v-research">
-    <p class="small muted mono" id="rs-meta">NCAA men’s Division I · moneyline closing odds · 2023–24 to present</p>
-    <div id="rs-tiles" class="grid cols"><div class="panel muted">Loading…</div></div>
+    <div class="dash">
+      <div id="rs-tiles" class="kpis span-12"><div class="panel muted">Loading…</div></div>
 
-    <div class="panel tblwrap">
-      <h3>Brier score by season</h3>
-      <table id="rs-seasons" style="margin-top:8px"></table>
-    </div>
-
-    <div class="panel">
-      <div class="row-ctl" style="margin-top:0;justify-content:space-between">
-        <h3>Calibration of closing-line favorites</h3>
-        <label class="field" for="rs-method" style="width:200px">De-vig method
-          <select id="rs-method"><option value="shin">Shin</option><option value="power">Power</option><option value="proportional">Proportional</option></select></label>
+      <div class="panel span-8">
+        <div class="ph"><h3>Weekly Brier score · market vs model V1</h3><span class="lg"><i class="sw pen"></i>market <i class="sw warn"></i>model</span></div>
+        <canvas id="rs-week" class="ch" role="img" aria-label="Weekly Brier score of the market and the model across four seasons"></canvas>
       </div>
-      <canvas id="rs-cal" role="img" aria-label="Calibration chart: implied favorite win probability against observed win rate"></canvas>
-      <div class="tblwrap"><table id="rs-caltbl" style="margin-top:10px"></table></div>
-    </div>
+      <div class="panel span-4 tblwrap">
+        <div class="ph"><h3>Brier by season</h3></div>
+        <table id="rs-seasons" class="dense"></table>
+        <dl id="rs-spec" class="spec"></dl>
+      </div>
 
-    <div class="panel tblwrap">
-      <h3>Pre-game forecast log</h3>
-      <table id="rs-tonight" style="margin-top:8px"></table>
-    </div>
+      <div class="panel span-7">
+        <div class="ph"><h3>Calibration · closing-line favorites</h3>
+          <select id="rs-method" aria-label="De-vig method"><option value="shin">Shin</option><option value="power">Power</option><option value="proportional">Proportional</option></select></div>
+        <canvas id="rs-cal" class="ch" role="img" aria-label="Calibration chart: implied favorite win probability against observed win rate"></canvas>
+      </div>
+      <div class="panel span-5 tblwrap">
+        <div class="ph"><h3>Calibration table</h3></div>
+        <table id="rs-caltbl" class="dense"></table>
+      </div>
 
-    <div class="panel tblwrap">
-      <h3>Recent results</h3>
-      <table id="rs-latest" style="margin-top:8px"></table>
-    </div>
+      <div class="panel span-6">
+        <div class="ph"><h3>Error by model–market disagreement</h3><span class="lg"><i class="sw pen"></i>market <i class="sw warn"></i>model</span></div>
+        <canvas id="rs-gap" class="ch" role="img" aria-label="Brier score of market and model grouped by how far apart they are"></canvas>
+      </div>
+      <div class="panel span-6">
+        <div class="ph"><h3>Datasets</h3></div>
+        <table class="dense files">
+          <tbody>
+            <tr><td><a href="data/backfill.csv" download>backfill.csv</a></td><td class="muted">2026–27 to date · final games</td></tr>
+            <tr><td><a href="data/forecast-log.csv" download>forecast-log.csv</a></td><td class="muted">pre-game forecasts · frozen at tipoff</td></tr>
+            <tr><td><a href="data/snapshots.csv" download>snapshots.csv</a></td><td class="muted">every price snapshot</td></tr>
+            <tr><td><a href="data/history/ncaam-2026.csv" download>ncaam-2026.csv</a></td><td class="muted">2025–26 season</td></tr>
+            <tr><td><a href="data/history/ncaam-2025.csv" download>ncaam-2025.csv</a></td><td class="muted">2024–25 season</td></tr>
+            <tr><td><a href="data/history/ncaam-2024.csv" download>ncaam-2024.csv</a></td><td class="muted">2023–24 season</td></tr>
+            <tr><td><a href="https://github.com/benjaminpsmith2010-byte/Edge-Desk/blob/main/data/README.md">README.md</a></td><td class="muted">data dictionary</td></tr>
+            <tr><td><a href="https://github.com/benjaminpsmith2010-byte/ncaab-market-efficiency">ncaab-market-efficiency</a></td><td class="muted">analysis repo</td></tr>
+          </tbody>
+        </table>
+      </div>
 
-    <div class="panel">
-      <h3>Data</h3>
-      <ul class="dl mono small">
-        <li><a href="data/backfill.csv" download>backfill.csv</a> <span class="muted">2026–27 season to date</span></li>
-        <li><a href="data/forecast-log.csv" download>forecast-log.csv</a> <span class="muted">pre-game forecasts</span></li>
-        <li><a href="data/snapshots.csv" download>snapshots.csv</a> <span class="muted">price snapshots</span></li>
-        <li><a href="data/history/ncaam-2026.csv" download>ncaam-2026.csv</a> · <a href="data/history/ncaam-2025.csv" download>ncaam-2025.csv</a> · <a href="data/history/ncaam-2024.csv" download>ncaam-2024.csv</a></li>
-        <li><a href="https://github.com/benjaminpsmith2010-byte/Edge-Desk/blob/main/data/README.md">Data dictionary</a> · <a href="https://github.com/benjaminpsmith2010-byte/ncaab-market-efficiency">Analysis repo</a></li>
-      </ul>
-      <p class="small muted" id="rs-built"></p>
+      <div class="panel span-6 tblwrap scroll">
+        <div class="ph"><h3>Pre-game forecast log</h3><span class="lg mono" id="rs-ncount"></span></div>
+        <table id="rs-tonight" class="dense"></table>
+      </div>
+      <div class="panel span-6 tblwrap scroll">
+        <div class="ph"><h3>Recent results</h3></div>
+        <table id="rs-latest" class="dense"></table>
+      </div>
     </div>
+    <p class="small muted mono" id="rs-built"></p>
   </section>
 
   <!-- HOW IT WORKS -->
