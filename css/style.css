@@ -1,7 +1,8 @@
 /* edge desk. research dashboard */
 :root{
-  --paper:#FAF8F3; --card:#FFFFFF; --sunk:#F2EFE7; --ink:#1B1B1A; --muted:#6B675E; --line:#E2DDD1; --rule:#CFC8B8;
-  --pen:#2350C2; --pen-soft:#E6ECFA; --good:#1D7A45; --good-soft:#DFF1E5; --bad:#B03A2E; --bad-soft:#F8E3DF; --warn:#B07A12; --warn-soft:#F7EDD5;
+  --paper:#15140F; --card:#1C1B16; --sunk:#232119; --ink:#ECE8DD; --muted:#A39E90; --line:#2E2B24; --rule:#4A463C;
+  --pen:#8FAEFF; --pen-soft:#1E2740; --good:#5CCB8A; --good-soft:#163222; --bad:#FF8B7D; --bad-soft:#3E1E1A; --warn:#E3B65C; --warn-soft:#352A13;
+  color-scheme:dark;
   --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --head:var(--sans); --ui:var(--sans); --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
 }
 *{box-sizing:border-box}
@@ -236,7 +237,7 @@ footer.page{font-size:11.5px;font-family:var(--mono);max-width:none}
 
 /* chart interaction */
 .panel{position:relative}
-.ctip{position:absolute;display:none;grid-template-columns:auto auto;gap:2px 14px;z-index:5;pointer-events:none;background:var(--card);border:1px solid var(--rule);border-radius:4px;padding:8px 10px;font:11.5px/1.45 var(--mono);color:var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.12);white-space:nowrap}
+.ctip{position:absolute;display:none;grid-template-columns:auto auto;gap:2px 14px;z-index:5;pointer-events:none;background:var(--card);border:1px solid var(--rule);border-radius:4px;padding:8px 10px;font:11.5px/1.45 var(--mono);color:var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.45);white-space:nowrap}
 .ctip b{grid-column:1/-1;font-family:var(--sans);font-size:12px;font-weight:600;margin-bottom:3px}
 .ctip span{color:var(--muted);display:flex;align-items:center;gap:5px}
 .ctip em{font-style:normal}
