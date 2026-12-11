@@ -427,6 +427,13 @@ function renderResearch() {
     $('#rs-ocn').textContent = 'n = ' + o.games.toLocaleString();
     $('#rs-oc').innerHTML = `<thead><tr><th>Forecast</th><th>Brier</th><th></th></tr></thead><tbody>${[['Opening line', o.open], ['Closing line', o.close], ['Blend · opening + V1', o.blend_open], ['Blend · closing + V1', o.blend_close], ['Model V1', o.model]]
       .map(([k, v]) => `<tr><td class="txt">${k}</td><td>${v.toFixed(4)}</td><td class="barc">${bar(v)}</td></tr>`).join('')}<tr><td class="txt muted">Lines that moved 3+ pts</td><td>${o.moved_3pts.toLocaleString()}</td><td></td></tr></tbody>`; }
+  if (d.decomposition) { const D = d.decomposition, f5 = v => v.toFixed(4);
+    $('#rs-murphy').innerHTML = `<thead><tr><th>Forecast</th><th>Brier</th><th>Reliability</th><th>Resolution</th><th>Uncertainty</th></tr></thead><tbody>${[['Market', D.market], ['Model V1', D.model], ['Blend', D.blend]].map(([k, v]) =>
+      `<tr><td class="txt">${k}</td><td>${f5(v.brier)}</td><td>${f5(v.reliability)}</td><td>${f5(v.resolution)}</td><td class="muted">${f5(v.uncertainty)}</td></tr>`).join('')}</tbody>`; }
+  if (d.by_book) $('#rs-books').innerHTML = `<thead><tr><th>Book</th><th>Games</th><th>Seasons</th><th>Margin</th><th>Brier</th><th>90%+ gap</th><th>Shin z</th></tr></thead><tbody>${d.by_book.map(b =>
+    `<tr><td class="txt">${esc(b.book)}</td><td>${b.games.toLocaleString()}</td><td class="txt small">${b.seasons.map(x => x.replace(' (to date)', '')).join(', ')}</td><td>${(b.hold * 100).toFixed(1)}%</td><td>${b.market.toFixed(3)}</td><td>${b.fav90_gap == null ? '—' : (b.fav90_gap >= 0 ? '+' : '−') + Math.abs(b.fav90_gap * 100).toFixed(1) + ' pts'}</td><td>${(b.z * 100).toFixed(2)}%</td></tr>`).join('')}</tbody>`;
+  if (d.shin_z) $('#rs-z').innerHTML = `<thead><tr><th>Season</th><th>Games</th><th>Avg margin</th><th>Avg Shin z</th></tr></thead><tbody>${d.shin_z.map(z =>
+    `<tr><td class="txt">${esc(z.label)}</td><td>${z.games.toLocaleString()}</td><td>${(z.hold * 100).toFixed(2)}%</td><td>${(z.z * 100).toFixed(2)}%</td></tr>`).join('')}</tbody>`;
   renderBT();
   drawCal(); drawWeek(); drawGap();
 }

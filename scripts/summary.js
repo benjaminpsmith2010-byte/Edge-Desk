@@ -162,6 +162,43 @@ function backtest() {
   });
   return { games: g.length, step, seasons: seasons.map(x => ({ label: x.label, at: Math.floor(x.start / step) })), strategies };
 }
+// murphy decomposition: brier = reliability - resolution + uncertainty (10 equal-width bins)
+function murphy(ps, y) {
+  const n = y.length, base = y.reduce((a, b) => a + b, 0) / n, B = Array.from({ length: 10 }, () => ({ n: 0, p: 0, o: 0 }));
+  ps.forEach((p, i) => { const b = B[Math.min(9, Math.floor(p * 10))]; b.n++; b.p += p; b.o += y[i]; });
+  let rel = 0, res = 0;
+  B.forEach(b => { if (!b.n) return; const pb = b.p / b.n, ob = b.o / b.n; rel += b.n * (pb - ob) ** 2; res += b.n * (ob - base) ** 2; });
+  return { reliability: r5(rel / n), resolution: r5(res / n), uncertainty: r5(base * (1 - base)), brier: r5(brier(ps, y)) };
+}
+function decomposition() {
+  const y = all.map(r => r.home_win), m = all.map(r => closeP(r, 'shin')), d = all.map(r => r.p_model_home);
+  const b = m.map((p, i) => Core.blend(p, d[i], Core.DEFAULT_MARKET_WEIGHT));
+  return { market: murphy(m, y), model: murphy(d, y), blend: murphy(b, y) };
+}
+// shin's z: the share of money from informed bettors implied by how the margin is spread
+function shinZ(r) {
+  const q = [Core.parseOdds(r.close_away_ml), Core.parseOdds(r.close_home_ml)].map(d => 1 / d), S = q[0] + q[1];
+  const at = z => q.map(x => (Math.sqrt(z * z + 4 * (1 - z) * x * x / S) - z) / (2 * (1 - z)));
+  let lo = 0, hi = 0.5; for (let i = 0; i < 50; i++) { const z = (lo + hi) / 2; if (at(z)[0] + at(z)[1] > 1) lo = z; else hi = z; }
+  return (lo + hi) / 2;
+}
+const bookOf = r => (r.close_book || 'unknown').replace(/ \(.*\)$/, '').replace(/^Draft Kings$/, 'DraftKings');
+function byBook() {
+  const groups = {};
+  for (const r of all) (groups[bookOf(r)] = groups[bookOf(r)] || []).push(r);
+  return Object.entries(groups).filter(([, g]) => g.length >= 500).sort((a, b) => b[1].length - a[1].length).map(([book, g]) => {
+    const y = g.map(r => r.home_win), m = g.map(r => closeP(r, 'shin'));
+    const hold = g.reduce((a, r) => a + 1 / Core.parseOdds(r.close_away_ml) + 1 / Core.parseOdds(r.close_home_ml) - 1, 0) / g.length;
+    const fav = g.map(r => { const p = closeP(r, 'shin'); return p >= 0.5 ? [p, r.home_win] : [1 - p, 1 - r.home_win]; }).filter(([p]) => p >= 0.9);
+    const z = g.map(shinZ), seasons = [...new Set(g.map(r => SEASONS.find(([, rows]) => rows.includes(r))?.[0]).filter(Boolean))];
+    return { book, games: g.length, seasons, hold: r4(hold), market: r4(brier(m, y)), z: r4(z.reduce((a, b) => a + b, 0) / z.length),
+      fav90_n: fav.length, fav90_gap: fav.length ? r4(fav.reduce((a, [, w]) => a + w, 0) / fav.length - fav.reduce((a, [p]) => a + p, 0) / fav.length) : null };
+  });
+}
+function zBySeason() {
+  return SEASONS.map(([label, rows]) => { const g = finished(rows), z = g.map(shinZ);
+    return { label, games: g.length, z: r4(z.reduce((a, b) => a + b, 0) / z.length), hold: r4(g.reduce((a, r) => a + 1 / Core.parseOdds(r.close_away_ml) + 1 / Core.parseOdds(r.close_home_ml) - 1, 0) / g.length) }; });
+}
 const out = {
   built_utc: new Date().toISOString().slice(0, 16) + 'Z',
   method_note: 'Market chance = closing moneyline with the margin removed by the Shin method. Model = team records only (V1).',
@@ -172,6 +209,9 @@ const out = {
   flb: flb(),
   open_close: openClose(),
   backtest: backtest(),
+  decomposition: decomposition(),
+  by_book: byBook(),
+  shin_z: zBySeason(),
   by_gap: byGap(),
   live_logged: live.length,
   tonight: live.filter(r => r.home_win == null && r.status !== 'canceled' && r.status !== 'postponed')
