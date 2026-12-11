@@ -2,7 +2,7 @@
 :root{
   --paper:#FAF8F3; --card:#FFFFFF; --sunk:#F2EFE7; --ink:#1B1B1A; --muted:#6B675E; --line:#E2DDD1; --rule:#CFC8B8;
   --pen:#2350C2; --pen-soft:#E6ECFA; --good:#1D7A45; --good-soft:#DFF1E5; --bad:#B03A2E; --bad-soft:#F8E3DF; --warn:#9A6A12; --warn-soft:#F7EDD5;
-  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --head:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --sans:"Source Serif 4",Georgia,serif; --head:"Source Serif 4",Georgia,serif; --ui:"Libre Franklin",system-ui,-apple-system,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --paper:#15140F; --card:#1C1B16; --sunk:#232119; --ink:#ECE8DD; --muted:#A39E90; --line:#34312A; --rule:#4A463C;
@@ -10,10 +10,10 @@
   color-scheme:dark; } }
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+body{background:var(--paper);color:var(--ink);font:17px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
 .wrap{max-width:980px;margin:0 auto;padding:36px 20px 64px;display:flex;flex-direction:column;gap:22px}
-h1,h2,h3{font-family:var(--head);font-weight:600;margin:0;text-wrap:balance;letter-spacing:-.01em}
-h1{font-size:44px;line-height:1;font-weight:700;letter-spacing:-.02em}
+h1,h2,h3{font-family:var(--head);font-weight:700;margin:0;text-wrap:balance;letter-spacing:-.015em;font-optical-sizing:auto}
+h1{font-size:52px;line-height:1;font-weight:800;letter-spacing:-.025em}
 h2{font-size:25px;line-height:1.2}
 h3{font-size:19px}
 p{margin:0}
@@ -160,6 +160,16 @@ footer.page{font-size:13.5px;color:var(--muted);max-width:80ch;border-top:1px so
 /* research data tab */
 .dl{margin:8px 0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
 #rs-verdict:empty{display:none}
-.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.kicker{font-family:var(--ui);font-weight:700;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .mono{font-family:var(--mono)}
 .rq-result.mono{font-size:14px}
+
+/* editorial: serif for reading, franklin for labels and navigation */
+nav.tabs a,.chips button,button,.field,th,.tile span,.small,.masthead .sub,.pk .ctx{font-family:var(--ui)}
+nav.tabs a{font-size:15px;font-weight:500;letter-spacing:.01em}
+nav.tabs a[aria-current="page"]{font-weight:700}
+th{font-size:12.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.tile span{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.masthead{border-bottom:3px double var(--ink);padding-bottom:14px}
+.masthead .sub{font-size:15px;letter-spacing:.02em}
+.research h2{font-size:28px;line-height:1.2}
