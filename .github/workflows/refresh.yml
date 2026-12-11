@@ -37,7 +37,7 @@ jobs:
           git config user.name "edge-desk-bot"
           git config user.email "edge-desk-bot@users.noreply.github.com"
           git commit -m "slate refresh $(date -u +%Y-%m-%d)"
-          git pull --rebase && git push
+          git pull --rebase -X theirs && git push
       - name: open an issue if the refresh failed
         if: failure()
         env:
