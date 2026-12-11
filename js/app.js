@@ -459,8 +459,8 @@ function drawWeek() {
     x.fillStyle = css('--muted'); x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText(w.season.replace(' (to date)', ''), (X(start) + X(i)) / 2, H - m.b + 8); start = i + 1; } });
   x.setLineDash([4, 4]); x.strokeStyle = css('--muted'); x.beginPath(); x.moveTo(m.l, Y(0.25)); x.lineTo(W - m.r, Y(0.25)); x.stroke(); x.setLineDash([]);
   x.fillStyle = css('--muted'); x.textAlign = 'right'; x.textBaseline = 'bottom'; x.fillText('coin flip', W - m.r, Y(0.25) - 2);
-  [['model', css('--warn')], ['market', css('--pen')]].forEach(([k, col]) => {
-    x.strokeStyle = col; x.lineWidth = 1.8; x.lineJoin = 'round'; x.beginPath();
+  [['model', css('--warn')], ['blend', css('--good')], ['market', css('--pen')]].forEach(([k, col]) => {
+    if (D[0][k] == null) return; x.strokeStyle = col; x.lineWidth = 1.8; x.lineJoin = 'round'; x.beginPath();
     D.forEach((w, i) => { const brk = i > 0 && D[i - 1].season !== w.season; x[i === 0 || brk ? 'moveTo' : 'lineTo'](X(i), Y(w[k])); }); x.stroke();
     D.forEach((w, i) => { x.fillStyle = col; x.beginPath(); x.arc(X(i), Y(w[k]), 1.8, 0, 7); x.fill(); });
   });
@@ -468,11 +468,11 @@ function drawWeek() {
 function drawGap() {
   if (!RS || !RS.by_gap) return; const B = RS.by_gap;
   const F = frame('#rs-gap', 0, 0.25, [0, 0.05, 0.10, 0.15, 0.20, 0.25], v => v.toFixed(2)); if (!F) return;
-  const { x, W, H, m, Y } = F, slot = (W - m.l - m.r) / B.length, bw = Math.min(22, slot / 3.2);
+  const { x, W, H, m, Y } = F, slot = (W - m.l - m.r) / B.length, bw = Math.min(18, slot / 4.2);
   B.forEach((b, i) => {
     const cx = m.l + slot * (i + 0.5);
-    [['market', css('--pen'), -1], ['model', css('--warn'), 1]].forEach(([k, col, sd]) => {
-      x.fillStyle = col; x.globalAlpha = 0.9; x.fillRect(cx + (sd < 0 ? -bw - 1 : 1), Y(b[k]), bw, Y(0) - Y(b[k])); x.globalAlpha = 1; });
+    [['market', css('--pen'), -1], ['blend', css('--good'), 0], ['model', css('--warn'), 1]].forEach(([k, col, sd]) => {
+      if (b[k] == null) return; x.fillStyle = col; x.globalAlpha = 0.9; x.fillRect(cx + sd * (bw + 2) - bw / 2, Y(b[k]), bw, Y(0) - Y(b[k])); x.globalAlpha = 1; });
     x.fillStyle = css('--muted'); x.textAlign = 'center'; x.textBaseline = 'top';
     x.fillText(Math.round(b.lo * 100) + (b.hi ? '–' + Math.round(b.hi * 100) : '+') + ' pts', cx, H - m.b + 6);
     x.fillText('n=' + b.n.toLocaleString(), cx, m.t);

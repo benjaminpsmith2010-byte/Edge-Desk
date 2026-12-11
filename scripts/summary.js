@@ -66,11 +66,13 @@ function weekly() {
     for (const r of finished(rows)) {
       const d = new Date(Date.parse(r.tipoff_utc.length === 17 ? r.tipoff_utc.replace('Z', ':00Z') : r.tipoff_utc) - 5 * 3600e3);
       d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); const k = d.toISOString().slice(0, 10);
-      const w = wk.get(k) || { week: k, season: label, n: 0, m: 0, d: 0 }; wk.set(k, w);
-      w.n++; w.m += (closeP(r, 'shin') - r.home_win) ** 2; w.d += (r.p_model_home - r.home_win) ** 2;
+      const w = wk.get(k) || { week: k, season: label, n: 0, m: 0, d: 0, b: 0 }; wk.set(k, w);
+      const pm = closeP(r, 'shin');
+      w.n++; w.m += (pm - r.home_win) ** 2; w.d += (r.p_model_home - r.home_win) ** 2;
+      w.b += (Core.blend(pm, r.p_model_home, Core.DEFAULT_MARKET_WEIGHT) - r.home_win) ** 2;
     }
     [...wk.values()].sort((a, b) => a.week.localeCompare(b.week)).filter(w => w.n >= 20)
-      .forEach(w => out.push({ week: w.week, season: label, n: w.n, market: r4(w.m / w.n), model: r4(w.d / w.n) }));
+      .forEach(w => out.push({ week: w.week, season: label, n: w.n, market: r4(w.m / w.n), model: r4(w.d / w.n), blend: r4(w.b / w.n) }));
   }
   return out;
 }
@@ -81,7 +83,8 @@ function byGap() {
     const g = all.filter(r => { const x = Math.abs(r.p_model_home - closeP(r, 'shin')); return x >= lo && x < E[i + 1]; });
     const y = g.map(r => r.home_win);
     return g.length ? { lo, hi: E[i + 1] === 1 ? null : E[i + 1], n: g.length,
-      market: r4(brier(g.map(r => closeP(r, 'shin')), y)), model: r4(brier(g.map(r => r.p_model_home), y)) } : null;
+      market: r4(brier(g.map(r => closeP(r, 'shin')), y)), model: r4(brier(g.map(r => r.p_model_home), y)),
+      blend: r4(brier(g.map(r => Core.blend(closeP(r, 'shin'), r.p_model_home, Core.DEFAULT_MARKET_WEIGHT)), y)) } : null;
   }).filter(Boolean);
 }
 const out = {
