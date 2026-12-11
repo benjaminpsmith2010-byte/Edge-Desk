@@ -43,10 +43,32 @@ function openP(r) {
 const finished = rows => rows.filter(r => r.home_win != null && ok(closeP(r, 'shin')) && ok(r.p_model_home));
 
 const brier = (ps, ys) => ps.reduce((a, p, i) => a + (p - ys[i]) ** 2, 0) / ps.length;
+// paired difference in squared error, a minus b, with a 95% confidence interval
+function paired(a, b, y) {
+  const d = y.map((v, i) => (a[i] - v) ** 2 - (b[i] - v) ** 2), n = d.length, mean = d.reduce((s, x) => s + x, 0) / n;
+  const sd = Math.sqrt(d.reduce((s, x) => s + (x - mean) ** 2, 0) / (n - 1)), half = 1.96 * sd / Math.sqrt(n);
+  return { diff: r5(mean), lo: r5(mean - half), hi: r5(mean + half), t: Math.round(mean / (sd / Math.sqrt(n)) * 100) / 100 };
+}
+const r5 = x => Math.round(x * 1e5) / 1e5;
 function score(rows) {
   const y = rows.map(r => r.home_win), m = rows.map(r => closeP(r, 'shin')), d = rows.map(r => r.p_model_home);
   const w = Core.DEFAULT_MARKET_WEIGHT, b = m.map((p, i) => Core.blend(p, d[i], w));
-  return { games: rows.length, market: r4(brier(m, y)), model: r4(brier(d, y)), blend: r4(brier(b, y)) };
+  return { games: rows.length, market: r4(brier(m, y)), model: r4(brier(d, y)), blend: r4(brier(b, y)),
+    blend_vs_market: paired(b, m, y), model_vs_market: paired(d, m, y) };
+}
+// how many games each season had, how many had a usable closing line, and why the rest were dropped
+function quality(rows) {
+  const fin = rows.filter(r => r.home_win != null), q = { final: fin.length, no_line: 0, not_a_book: 0, bad_odds: 0, no_model: 0, usable: 0, books: {} };
+  for (const r of fin) {
+    const a = Core.parseOdds(r.close_away_ml), h = Core.parseOdds(r.close_home_ml);
+    if (!a || !h) { q.no_line++; continue; }
+    if (NOT_A_BOOK.test(r.close_book || '')) { q.not_a_book++; continue; }
+    const over = 1 / a + 1 / h; if (over <= 1 || over > 1.25) { q.bad_odds++; continue; }
+    if (!ok(r.p_model_home)) { q.no_model++; continue; }
+    q.usable++; const bk = (r.close_book || 'unknown').replace(/ \(.*\)$/, ''); q.books[bk] = (q.books[bk] || 0) + 1;
+  }
+  q.books = Object.entries(q.books).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => ({ book: k, n }));
+  return q;
 }
 
 // calibration from the favourite's side: forecast bucket -> how often the favourite actually won
@@ -114,7 +136,7 @@ function openClose() {
 const out = {
   built_utc: new Date().toISOString().slice(0, 16) + 'Z',
   method_note: 'Market chance = closing moneyline with the margin removed by the Shin method. Model = team records only (V1).',
-  seasons: SEASONS.map(([label, rows]) => Object.assign({ label }, score(finished(rows)))),
+  seasons: SEASONS.map(([label, rows]) => Object.assign({ label }, score(finished(rows)), { quality: quality(rows) })),
   total: score(all),
   calibration: Object.fromEntries(Object.keys(METHODS).map(m => [m, calibration(all, m)])),
   weekly: weekly(),

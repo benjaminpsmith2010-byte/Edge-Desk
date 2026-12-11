@@ -51,8 +51,11 @@ function fair(e) {
   // market % for home = average of feed prob + devigged book prices
   const sigs = [];
   if (e.feed) sigs.push({ k:'ESPN', p:e.feed[1] / (e.feed[0] + e.feed[1]) });
-  [[e.px, BOOK], [e.cons, 'Consensus']].forEach(([pr, k]) => { if (pr) { const ds = pr.map(Core.parseOdds); if (ds.every(Boolean)) sigs.push({ k, p:Core.devigMultiplicative(ds)[1], pr, ds }); } });
-  const market = sigs.length ? sigs.reduce((a, s) => a + s.p, 0) / sigs.length : null;
+  [[e.px, BOOK], [e.cons, 'Consensus']].forEach(([pr, k]) => { if (pr) { const ds = pr.map(Core.parseOdds); if (ds.every(Boolean)) sigs.push({ k, p:Core.devigShin(ds)[1], pr, ds }); } });
+  // market = de-vigged book price(s), shin method, same as the research. espn only when there's no price
+  const books = sigs.filter(x => x.k !== 'ESPN');
+  const use = books.length ? books : sigs;
+  const market = use.length ? use.reduce((a, s) => a + s.p, 0) / use.length : null;
   const base = { model, mp, sigs, feedH:market, n:sigs.length };
   if (market != null && model != null) { const h = Core.blend(market, model, S.feed / 100); return Object.assign(base, { p:[1 - h, h], src:'Market + model' }); }
   if (market != null) return Object.assign(base, { p:[1 - market, market], src:'Market' });
@@ -76,10 +79,10 @@ function numberLine(p, be, marks) {
 }
 function verdictText(e, i, p, pr) {
   const who = i === 2 ? 'draw' : e.names[i];
-  if (!pr.dec) return pr.raw ? 'can’t read that price' : `fair ${Core.toAmerican(1 / p)} · bet at ${floorPrice(p)} or better`;
+  if (!pr.dec) return pr.raw ? 'can’t read that price' : `fair ${Core.toAmerican(1 / p)} · value at ${floorPrice(p)} or better`;
   const be = 1 / pr.dec, gap = (p - be) * 100, src = pr.typed ? '' : `${esc(BOOK)} ${esc(pr.raw)} · `;
-  if (isValue(p, pr.dec)) return `${src}+${gap.toFixed(1)} pts → <b class="bet">bet ${money(Math.max(1, Math.round(stakeFor(p, pr.dec))))}</b>`;
-  return `${src}${gap >= 0 ? '+' : '−'}${Math.abs(gap).toFixed(1)} pts → <b class="pass">pass</b>`;
+  if (isValue(p, pr.dec)) return `${src}+${gap.toFixed(1)} pts → <b class="bet">value</b>`;
+  return `${src}${gap >= 0 ? '+' : '−'}${Math.abs(gap).toFixed(1)} pts → <b class="pass">no value</b>`;
 }
 
 // "show the math": every number on the card, written out with the real values plugged in
@@ -103,7 +106,6 @@ function workHTML(e, f) {
     const pr = priceOf(e, i); if (!pr.dec) return;
     const n = i === 2 ? 'Draw' : esc(e.names[i]), d = pr.dec, ev = Core.ev(p, d);
     let s = `${n} ${esc(pr.raw)}: ${m(`d = ${d.toFixed(3)}, need ${p1(1 / d)}%, EV = ${p.toFixed(3)}×${d.toFixed(3)} − 1 = ${ev >= 0 ? '+' : '−'}${Math.abs(ev * 100).toFixed(1)}¢`)}`;
-    if (isValue(p, d)) { const k = Core.kelly(p, d); s += `, ${m(`kelly ${(k * 100).toFixed(1)}% × ${S.kelly} = ${(k * S.kelly * 100).toFixed(2)}%`)} → ${m(money(Math.max(1, Math.round(stakeFor(p, d)))))}`; }
     out.push(s);
   });
   return out.map(x => `<li>${x}</li>`).join('');
@@ -254,7 +256,7 @@ function renderWorked() {
   box.innerHTML = `<h3>${esc(e.names[0])} at ${esc(e.names[1])}</h3><p class="small muted">${esc((LEAGUES.find(l => l[0] === e.lg) || [0, ''])[1])} · ${esc(when)}</p><ol class="work">${workHTML(e, fair(e))}</ol>`;
 }
 // ---- settings ----
-[['#s-bank','bank',1,1e9],['#s-kelly','kelly',0,1],['#s-max','max',0,100],['#s-cap','cap',0,1e9],['#s-feed','feed',0,100]].forEach(([sel, k, lo, hi]) => {
+[['#s-feed','feed',0,100]].forEach(([sel, k, lo, hi]) => {
   const el = $(sel); el.value = S[k];
   el.addEventListener('input', () => { const v = num(el.value, NaN); if (!(v >= lo && v <= hi)) return; S[k] = v; save(); $$('#events .game').forEach(updateCard); renderPicks(); renderLab(); });
 });
@@ -280,10 +282,10 @@ function renderLab() {
   const total = num($('#lab-total').value, 100), arb = best.every(b => b.d) ? Core.arbitrage(best.map(b => b.d), total) : null;
   let html = '';
   if (full.length) {
-    html += `<div class="panel tblwrap"><h3>Consensus and best price</h3><table style="margin-top:8px"><thead><tr><th>Outcome</th><th>No-vig chance</th><th>Fair price</th><th>Best price</th><th>At</th><th>Edge at best</th><th>Stake</th></tr></thead><tbody>
+    html += `<div class="panel tblwrap"><h3>Consensus and best price</h3><table style="margin-top:8px"><thead><tr><th>Outcome</th><th>No-vig chance</th><th>Fair price</th><th>Best price</th><th>At</th><th>Edge at best</th></tr></thead><tbody>
       ${rows.map((i, k) => { const p = cons[k], b = best[k], e = Core.ev(p, b.d);
         return `<tr><td class="txt">${esc(L.outs[i] || 'Outcome ' + (i + 1))}</td><td>${pct(p)}</td><td>${Core.toAmerican(1 / p)}</td><td>${Core.toAmerican(b.d)}</td><td class="txt">${esc(L.books[b.j])}</td>
-          <td><span class="pill ${isValue(p, b.d) ? 'good' : e >= 0 ? 'warn' : 'bad'}">${signed(e)}</span></td><td>${isValue(p, b.d) ? money(stakeFor(p, b.d)) : '—'}</td></tr>`; }).join('')}
+          <td><span class="pill ${isValue(p, b.d) ? 'good' : e >= 0 ? 'warn' : 'bad'}">${signed(e)}</span></td></tr>`; }).join('')}
       </tbody></table><p class="small muted" style="margin-top:8px">Average of ${full.length} book${full.length > 1 ? 's' : ''}.</p></div>`;
     html += `<div class="panel tblwrap"><h3>Each book’s margin</h3><table style="margin-top:8px"><thead><tr><th>Book</th><th>Hold</th>${rows.map(i => `<th>${esc(L.outs[i] || 'Outcome ' + (i + 1))} no-vig</th>`).join('')}</tr></thead><tbody>
       ${full.map((j, n) => `<tr><td class="txt">${esc(L.books[j])}</td><td>${pct(Core.hold(rows.map(i => dec(i, j))), 2)}</td>${novig[n].map(p => `<td>${pct(p)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -353,12 +355,13 @@ window.addEventListener('resize', drawBank);
 new MutationObserver(drawBank).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
 
 // ---- routing ----
-const VIEWS = ['slate', 'mission', 'research', 'how', 'odds-lab', 'bankroll'];
+const VIEWS = ['slate', 'mission', 'research', 'how', 'tools'];
 function route() {
-  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'slate';
-  VIEWS.forEach(n => $('#v-' + n).classList.toggle('on', n === v));
+  let v = location.hash.slice(1); if (v === 'odds-lab' || v === 'bankroll') v = 'tools';
+  if (!VIEWS.includes(v)) v = 'slate';
+  VIEWS.forEach(n => n === 'tools' ? ['odds-lab', 'bankroll'].forEach(t => $('#v-' + t).classList.toggle('on', v === 'tools')) : $('#v-' + n).classList.toggle('on', n === v));
   $$('nav.tabs a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  if (v === 'bankroll') drawBank();
+  if (v === 'tools') drawBank();
   if (v === 'research') loadResearch();
 }
 window.addEventListener('hashchange', route);
@@ -399,13 +402,15 @@ function renderResearch() {
     + tile('Brier · market', f3(T.market), 'skill ' + (skill * 100).toFixed(1) + '% vs coin flip', 'pos')
     + tile('Brier · model V1', f3(T.model), 'skill ' + (mskill * 100).toFixed(1) + '% vs coin flip')
     + tile('Brier · blend', f3(T.blend), Math.round(Core.DEFAULT_MARKET_WEIGHT * 100) + '/' + Math.round((1 - Core.DEFAULT_MARKET_WEIGHT) * 100) + ' log-odds')
-    + tile('Δ blend − market', (dB >= 0 ? '+' : '−') + Math.abs(dB).toFixed(4), dB >= 0 ? 'model adds no information' : 'model adds information', dB >= 0 ? 'neg' : 'pos')
+    + tile('Δ blend − market', (dB >= 0 ? '+' : '−') + Math.abs(dB).toFixed(4), T.blend_vs_market ? '95% CI ' + ci(T.blend_vs_market, true) : '', dB >= 0 ? 'neg' : 'pos')
     + tile('Live log', d.live_logged.toLocaleString(), 'pending pre-game forecasts');
   $('#rs-spec').innerHTML = [['Source', 'ESPN scoreboard + odds API'], ['Market', 'closing moneyline'], ['De-vig', 'Shin (1993)'], ['Model', 'record, k=10, h=0.40'], ['Blend', 'w = ' + Core.DEFAULT_MARKET_WEIGHT + ', log-odds'], ['Metric', 'Brier score']]
     .map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
   $('#rs-ncount').textContent = d.tonight.length + ' pending';
-  $('#rs-seasons').innerHTML = `<thead><tr><th>Season</th><th>n</th><th>Mkt</th><th>V1</th><th>Blend</th><th></th></tr></thead><tbody>${d.seasons.map(s =>
-    `<tr><td class="txt">${esc(s.label)}</td><td>${s.games.toLocaleString()}</td><td>${f3(s.market)}</td><td>${f3(s.model)}</td><td>${f3(s.blend)}</td><td class="${s.blend < s.market ? 'pos' : 'muted'}">${s.blend < s.market ? 'blend' : 'mkt'}</td></tr>`).join('')}</tbody>`;
+  $('#rs-seasons').innerHTML = `<thead><tr><th>Season</th><th>n</th><th>Mkt</th><th>V1</th><th>Blend</th><th>Δ blend ±95%</th></tr></thead><tbody>${d.seasons.map(s => { const c = s.blend_vs_market;
+    return `<tr><td class="txt">${esc(s.label)}</td><td>${s.games.toLocaleString()}</td><td>${f3(s.market)}</td><td>${f3(s.model)}</td><td>${f3(s.blend)}</td><td class="${c && c.lo > 0 ? 'neg' : c && c.hi < 0 ? 'pos' : 'muted'}">${c ? ci(c) : '—'}</td></tr>`; }).join('')}</tbody>`;
+  $('#rs-quality').innerHTML = `<thead><tr><th>Season</th><th>Final</th><th>No line</th><th>Excluded</th><th>Usable</th><th>Coverage</th><th>Main book</th></tr></thead><tbody>${d.seasons.map(s => { const q = s.quality; if (!q) return '';
+    return `<tr><td class="txt">${esc(s.label)}</td><td>${q.final.toLocaleString()}</td><td>${q.no_line.toLocaleString()}</td><td>${(q.bad_odds + q.not_a_book).toLocaleString()}</td><td>${q.usable.toLocaleString()}</td><td>${(q.usable / q.final * 100).toFixed(0)}%</td><td class="txt">${q.books[0] ? esc(q.books[0].book) + ' ' + Math.round(q.books[0].n / q.usable * 100) + '%' : '—'}</td></tr>`; }).join('')}</tbody>`;
   const p0 = x => x == null ? '<span class="muted">—</span>' : Math.round(x * 100) + '%';
   const when = t => new Date(ts(t)).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
   $('#rs-tonight').innerHTML = d.tonight.length ? `<thead><tr><th>Tipoff</th><th>Game</th><th>Mkt</th><th>ESPN</th><th>V1</th><th>Blend</th></tr></thead><tbody>${d.tonight.map(g =>
@@ -471,6 +476,7 @@ function frame(id, ymin, ymax, ticks, fmt) {
 }
 const SERIES = [['model', '--warn'], ['blend', '--good'], ['market', '--pen']];
 const f4 = v => v == null ? '—' : v.toFixed(3);
+function ci(c, bare) { const f = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(4); return bare ? `[${f(c.lo)}, ${f(c.hi)}]` : `${f(c.diff)} ±${((c.hi - c.lo) / 2).toFixed(4)}`; }
 function drawWeek() {
   if (!RS || !RS.weekly) return;
   const D = ZOOM ? RS.weekly.filter(w => w.season === ZOOM) : RS.weekly, hv = HOV['rs-week'];

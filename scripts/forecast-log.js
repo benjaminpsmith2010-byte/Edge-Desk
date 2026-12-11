@@ -41,7 +41,7 @@ const stamp = d => d.toISOString().slice(0, 16) + 'Z';
 function noVig(px) {
   if (!px || px.length !== 2) return null;
   const ds = px.map(Core.parseOdds);
-  return ds.every(Boolean) ? Core.devigMultiplicative(ds)[1] : null;
+  return ds.every(Boolean) ? Core.devigShin(ds)[1] : null;   // shin since dec 10, 2026 (was proportional)
 }
 
 // my record model. rec = [[w,l], [w,l]] for [away, home]
@@ -63,10 +63,9 @@ function forecasts(g, league) {
   const espn = g.espn && isFinite(g.espn[0]) && isFinite(g.espn[1]) && g.espn[0] + g.espn[1] > 0
     ? g.espn[1] / (g.espn[0] + g.espn[1]) : null;
   const mdl = model(g.rec, league, g.neutral);
-  // the site's market side averages every market signal it has (espn's % and the devigged
-  // book), so p_blend_home matches what's displayed. 0%/100% espn numbers are left out
-  const sigs = [market, espn].filter(ok);
-  const mkt = sigs.length ? sigs.reduce((a, b) => a + b, 0) / sigs.length : null;
+  // market side = the de-vigged book price; espn's % only stands in when there's no price yet
+  // (since dec 10, 2026; before that the two were averaged). 0%/100% espn numbers are left out
+  const mkt = ok(market) ? market : ok(espn) ? espn : null;
   const R = Core.MODEL[league] || {};
   return { p_market_home: r4(market), p_espn_home: r4(espn), p_model_home: r4(mdl), p_blend_home: r4(blendOf(mkt, mdl)),
            model_prior: R.prior ?? null, model_home_edge: R.home ?? null, blend_market_weight: Core.DEFAULT_MARKET_WEIGHT };

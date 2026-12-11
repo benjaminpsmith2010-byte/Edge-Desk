@@ -27,12 +27,12 @@ All probabilities are the chance that the **home** team wins, from 0 to 1.
 | `snapshot_utc`, `snapshots` | time of the last pre-game snapshot, and how many were taken |
 | `book`, `away_ml`, `home_ml`, `home_spread`, `total` | the line at the last snapshot (spread is the home team's, negative = home favored) |
 | `away_record`, `home_record` | each team's W-L going into the game |
-| `p_market_home` | market at the last snapshot: moneyline with the vig removed proportionally |
+| `p_market_home` | market at the last snapshot: moneyline with the vig removed by the Shin method (proportional before Dec 10, 2026) |
 | `p_espn_home` | ESPN's own matchup predictor (BPI), for comparison only |
 | `p_model_home` | **my model on its own**: win % regressed toward .500 by adding `model_prior` fake .500 games, turned into a strength in log-odds, compared head to head, plus `model_home_edge` for the home team |
-| `p_blend_home` | what the site displayed: `blend_market_weight` (0.7) × market + 0.3 × model, in log-odds. The site's market side averages the moneyline and ESPN's %. |
+| `p_blend_home` | what the site displayed: `blend_market_weight` (0.7) × market + 0.3 × model, in log-odds. The market side is the de-vigged moneyline; ESPN's % is used only when there is no price (before Dec 10, 2026 the two were averaged). |
 | `close_book`, `open_*_ml`, `close_*_ml`, `close_home_spread`, `close_total` | opening and closing lines from ESPN after the game |
-| `p_market_open_home`, `p_market_close_home` | opening and closing moneylines with the vig removed |
+| `p_market_open_home`, `p_market_close_home` | opening and closing moneylines with the vig removed (Shin) |
 | `p_blend_close_home` | 0.7 × closing market + 0.3 × model, in log-odds (no ESPN %) |
 | `away_score`, `home_score`, `home_win` | final score, and 1 if the home team won |
 
@@ -51,3 +51,6 @@ All probabilities are the chance that the **home** team wins, from 0 to 1.
 `node scripts/backfill.js <start> <end> <name>` (workflow: "past seasons backfill"). Same columns and
 same rules as `backfill.csv` (source=backfill, records counted from results before each day, lines from ESPN's odds feed).
 The sportsbook varies by season (DraftKings, ESPN BET, Caesars, Betfair); see `close_book`.
+
+## Exclusions
+The research summary drops closing lines whose two implied probabilities add up to 100% or less (1,321 Betfair rows in 2023–24) or more than 125%, and lines from non-sportsbook sources (model projections, in-game prices). Counts per season are on the site's Research data tab.

@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency: { group: data-writes, cancel-in-progress: false }
 
@@ -25,6 +26,7 @@ jobs:
       - run: node test/core.test.js
       - run: node scripts/backfill.js ${{ github.event.inputs.start || '20261101' }}
       - run: node scripts/score.js
+      - run: node scripts/summary.js
       - name: commit backfill
         run: |
           git add data
@@ -33,3 +35,11 @@ jobs:
           git config user.email "edge-desk-bot@users.noreply.github.com"
           git commit -m "backfill $(date -u +%Y-%m-%d)"
           git pull --rebase && git push
+      - name: open an issue if the refresh failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "Data refresh failed $(date -u +%Y-%m-%d\ %H:%MZ)" \
+            --body "The workflow \`${{ github.workflow }}\` failed. Log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

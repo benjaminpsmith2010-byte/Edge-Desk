@@ -44,10 +44,10 @@ close(C.brier([0.5, 0.5], [1, 0]), 0.25);
 // market = devigged moneyline; model favors the better home team; blend sits between
 {
   const f = L.forecasts({ px: ['+150', '-180'], espn: [30, 70], rec: [[5, 5], [9, 1]] }, 'ncaam');
-  close(f.p_market_home, C.devigMultiplicative([2.5, 1 + 100 / 180])[1]);
+  close(f.p_market_home, C.devigShin([2.5, 1 + 100 / 180])[1]);
   close(f.p_espn_home, 0.7);
   assert(f.p_model_home > 0.5);
-  const mkt = (f.p_market_home + 0.7) / 2;
+  const mkt = f.p_market_home;
   assert(f.p_blend_home >= Math.min(mkt, f.p_model_home) - 1e-4 && f.p_blend_home <= Math.max(mkt, f.p_model_home) + 1e-4);
   assert.strictEqual(f.model_prior, 10);
 }
