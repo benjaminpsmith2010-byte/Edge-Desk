@@ -350,7 +350,6 @@ function drawBank() {
 }
 $('#v-bankroll').addEventListener('input', renderBank);
 window.addEventListener('resize', drawBank);
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawBank);
 new MutationObserver(drawBank).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
 
 // ---- routing ----
@@ -547,8 +546,3 @@ $$('.lgb').forEach(b => b.addEventListener('click', () => {
   drawWeek(); drawGap();
 }));
 
-// light / dark switch (remembers the choice)
-{ const btn = $('#theme'), cur = () => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  const label = () => { btn.textContent = cur() === 'dark' ? 'light' : 'dark'; };
-  btn.addEventListener('click', () => { const t = cur() === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('edge-desk-theme', t); } catch (e) {} label(); });
-  label(); }
