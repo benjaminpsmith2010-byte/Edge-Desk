@@ -15,7 +15,7 @@ const money = v => (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString(undefined
 const signed = (p, d = 1) => (p >= 0 ? '+' : '−') + Math.abs(p * 100).toFixed(d) + '%';
 
 let started = {};
-var RS = null, RS_LOADING = false;   // research tab data, loaded the first time the tab opens
+var RS = null, RS_LOADING = false, HOV = {}, GEO = {}, HIDE = {}, ZOOM = null;   // research tab data, loaded the first time the tab opens
 function events() {
   const all = DATA.events.map(r => ({ id:[r[0], r[1], r[3] || r[2], r[5] || r[4]].join("|"), lg:r[0], t:r[1], names:[r[2], r[4]], ab:[r[3], r[5]],
     feed: r[6] != null ? [r[6], r[7], r[8]].filter(x => x != null).map(x => x / 100) : null,
@@ -327,7 +327,7 @@ function drawBank() {
   if (!lastSim) return; const { sim, start, n } = lastSim, c = $('#bkchart'), dpr = window.devicePixelRatio || 1;
   const W = c.clientWidth, H = c.clientHeight; if (!W) return; c.width = W * dpr; c.height = H * dpr;
   const x = c.getContext('2d'); x.scale(dpr, dpr); x.clearRect(0, 0, W, H);
-  const m = { l:58, r:64, t:12, b:30 }, ink = css('--ink'), muted = css('--muted'), line = css('--line'), acc = css('--accent');
+  const m = { l:58, r:64, t:12, b:30 }, ink = css('--ink'), muted = css('--muted'), line = css('--line'), acc = css('--pen');
   const ymax = Math.max(start * 1.1, ...sim.bands[4]) * 1.04, X = i => m.l + (W - m.l - m.r) * sim.marks[i] / n, Y = v => H - m.b - (H - m.t - m.b) * v / ymax;
   x.font = '12px ' + css('--mono'); x.textBaseline = 'middle';
   const step = (() => { const raw = ymax / 4, p = Math.pow(10, Math.floor(Math.log10(raw))); return [1, 2, 5, 10].map(f => f * p).find(s => s >= raw); })();
@@ -342,6 +342,11 @@ function drawBank() {
   x.textAlign = 'left'; x.textBaseline = 'middle';
   const labs = [['95th', sim.bands[4][L], muted], ['median', sim.bands[2][L], ink], ['5th', sim.bands[0][L], muted]]; let prev = -99;
   labs.forEach(([t, v, col]) => { let y = Y(v); if (y - prev < 14) y = prev + 14; prev = y; x.fillStyle = col; x.fillText(t, W - m.r + 8, y); });
+  const hv = HOV.bkchart;
+  if (hv != null) { x.strokeStyle = muted; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(X(hv), m.t); x.lineTo(X(hv), H - m.b); x.stroke(); x.setLineDash([]);
+    x.fillStyle = acc; x.beginPath(); x.arc(X(hv), Y(sim.bands[2][hv]), 4.5, 0, 7); x.fill(); }
+  GEO.bkchart = { hit: mx => { let bi = 0, bd = 1e9; sim.marks.forEach((_, i) => { const d = Math.abs(X(i) - mx); if (d < bd) { bd = d; bi = i; } }); return bi; },
+    tip: i => ({ x: X(i), y: Y(sim.bands[2][i]), html: `<b>After ${sim.marks[i].toLocaleString()} bets</b><span>95th pct</span>${money(sim.bands[4][i])}<span>75th pct</span>${money(sim.bands[3][i])}<span>median</span>${money(sim.bands[2][i])}<span>25th pct</span>${money(sim.bands[1][i])}<span>5th pct</span>${money(sim.bands[0][i])}` }) };
 }
 $('#v-bankroll').addEventListener('input', renderBank);
 window.addEventListener('resize', drawBank);
@@ -415,28 +420,37 @@ function renderResearch() {
 // calibration: does a team the market makes an X% favourite really win X% of the time?
 function drawCal() {
   if (!RS) return;
-  const method = $('#rs-method').value, B = RS.calibration[method] || [];
+  const method = $('#rs-method').value, B = RS.calibration[method] || [], hv = HOV['rs-cal'];
   const c = $('#rs-cal'), dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight; if (!W) return;
   c.width = W * dpr; c.height = H * dpr; const x = c.getContext('2d'); x.scale(dpr, dpr); x.clearRect(0, 0, W, H);
-  const m = { l: 52, r: 16, t: 12, b: 34 }, ink = css('--ink'), muted = css('--muted'), line = css('--line'), pen = css('--pen');
+  const m = { l: 52, r: 16, t: 12, b: 34 }, muted = css('--muted'), line = css('--line'), pen = css('--pen');
   const X = p => m.l + (W - m.l - m.r) * (p - 0.5) / 0.5, Y = p => H - m.b - (H - m.t - m.b) * (p - 0.5) / 0.5;
-  x.font = '12px ' + css('--mono'); x.fillStyle = muted;
+  x.font = '11px ' + css('--mono'); x.fillStyle = muted;
   [0.5, 0.6, 0.7, 0.8, 0.9, 1].forEach(v => {
     x.strokeStyle = line; x.lineWidth = 1; x.beginPath(); x.moveTo(m.l, Y(v)); x.lineTo(W - m.r, Y(v)); x.stroke();
     x.textAlign = 'right'; x.textBaseline = 'middle'; x.fillText(Math.round(v * 100) + '%', m.l - 8, Y(v));
     x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText(Math.round(v * 100) + '%', X(v), H - m.b + 8);
   });
   x.setLineDash([4, 4]); x.strokeStyle = muted; x.beginPath(); x.moveTo(X(0.5), Y(0.5)); x.lineTo(X(1), Y(1)); x.stroke(); x.setLineDash([]);
+  if (hv != null && B[hv]) { const b = B[hv]; x.fillStyle = css('--pen-soft'); x.fillRect(X(b.lo), m.t, X(b.hi) - X(b.lo), H - m.t - m.b);
+    x.strokeStyle = muted; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(X(b.expected), Y(0.5)); x.lineTo(X(b.expected), Y(b.won)); x.lineTo(m.l, Y(b.won)); x.stroke(); x.setLineDash([]); }
   x.strokeStyle = pen; x.lineWidth = 2; x.lineJoin = 'round'; x.beginPath(); B.forEach((b, i) => x[i ? 'lineTo' : 'moveTo'](X(b.expected), Y(b.won))); x.stroke();
-  const maxN = Math.max(...B.map(b => b.n));
-  B.forEach(b => { x.fillStyle = pen; x.beginPath(); x.arc(X(b.expected), Y(b.won), 3 + 6 * Math.sqrt(b.n / maxN), 0, 7); x.fill(); });
+  const maxN = Math.max(...B.map(b => b.n)), rad = b => 3 + 6 * Math.sqrt(b.n / maxN);
+  B.forEach((b, i) => { x.fillStyle = pen; x.beginPath(); x.arc(X(b.expected), Y(b.won), rad(b) + (i === hv ? 2 : 0), 0, 7); x.fill();
+    if (i === hv) { x.strokeStyle = css('--card'); x.lineWidth = 2; x.stroke(); } });
   x.fillStyle = muted; x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText('y = x', X(0.9), Y(0.86)); x.textAlign = 'right'; x.textBaseline = 'bottom'; x.fillText('implied →', W - m.r, H - m.b - 4); x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText('↑ observed', m.l + 6, m.t);
-  $('#rs-caltbl').innerHTML = `<thead><tr><th>Implied</th><th>n</th><th>Mean implied</th><th>Observed</th><th>Diff.</th></tr></thead><tbody>${B.map(b => {
+  GEO['rs-cal'] = { hit: (mx) => { let bi = null, bd = 1e9; B.forEach((b, i) => { const d = Math.abs(X(b.expected) - mx); if (d < bd) { bd = d; bi = i; } }); return bi; },
+    tip: i => { const b = B[i], g = (b.won - b.expected) * 100; return { x: X(b.expected), y: Y(b.won),
+      html: `<b>${Math.round(b.lo * 100)}–${Math.round(b.hi * 100)}% favorites</b><span>n</span>${b.n.toLocaleString()}<span>implied</span>${(b.expected * 100).toFixed(1)}%<span>observed</span>${(b.won * 100).toFixed(1)}%<span>diff.</span><em class="${g >= 0 ? 'pos' : 'neg'}">${g >= 0 ? '+' : '−'}${Math.abs(g).toFixed(1)} pts</em>` }; } };
+  $('#rs-caltbl').innerHTML = `<thead><tr><th>Implied</th><th>n</th><th>Mean implied</th><th>Observed</th><th>Diff.</th></tr></thead><tbody>${B.map((b, i) => {
     const gap = (b.won - b.expected) * 100;
-    return `<tr><td>${Math.round(b.lo * 100)}–${Math.round(b.hi * 100)}%</td><td>${b.n.toLocaleString()}</td><td>${(b.expected * 100).toFixed(1)}%</td><td>${(b.won * 100).toFixed(1)}%</td><td class="${Math.abs(gap) >= 1.5 ? (gap > 0 ? 'pos' : 'neg') : ''}">${gap >= 0 ? '+' : '−'}${Math.abs(gap).toFixed(1)} pts</td></tr>`; }).join('')}</tbody>`;
+    return `<tr data-i="${i}" class="${i === hv ? 'hl' : ''}"><td>${Math.round(b.lo * 100)}–${Math.round(b.hi * 100)}%</td><td>${b.n.toLocaleString()}</td><td>${(b.expected * 100).toFixed(1)}%</td><td>${(b.won * 100).toFixed(1)}%</td><td class="${Math.abs(gap) >= 1.5 ? (gap > 0 ? 'pos' : 'neg') : ''}">${gap >= 0 ? '+' : '−'}${Math.abs(gap).toFixed(1)} pts</td></tr>`; }).join('')}</tbody>`;
 }
 $('#rs-method').addEventListener('change', drawCal);
 window.addEventListener('resize', () => { drawCal(); drawWeek(); drawGap(); });
+// hovering a calibration table row lights up the chart point
+$('#rs-caltbl').addEventListener('pointerover', ev => { const tr = ev.target.closest('tr[data-i]'); if (!tr) return; HOV['rs-cal'] = +tr.dataset.i; drawCal(); showTip('rs-cal', +tr.dataset.i); });
+$('#rs-caltbl').addEventListener('pointerleave', () => { HOV['rs-cal'] = null; drawCal(); hideTip('rs-cal'); });
 
 // shared chart frame: returns drawing helpers for a canvas with y gridlines
 function frame(id, ymin, ymax, ticks, fmt) {
@@ -448,37 +462,82 @@ function frame(id, ymin, ymax, ticks, fmt) {
     x.fillStyle = css('--muted'); x.textAlign = 'right'; x.textBaseline = 'middle'; x.fillText(fmt(v), m.l - 6, Y(v)); });
   return { x, W, H, m, Y };
 }
+const SERIES = [['model', '--warn'], ['blend', '--good'], ['market', '--pen']];
+const f4 = v => v == null ? '—' : v.toFixed(3);
 function drawWeek() {
-  if (!RS || !RS.weekly) return; const D = RS.weekly;
+  if (!RS || !RS.weekly) return;
+  const D = ZOOM ? RS.weekly.filter(w => w.season === ZOOM) : RS.weekly, hv = HOV['rs-week'];
   const F = frame('#rs-week', 0.06, 0.29, [0.10, 0.15, 0.20, 0.25], v => v.toFixed(2)); if (!F) return;
-  const { x, W, H, m, Y } = F, X = i => m.l + (W - m.l - m.r) * i / (D.length - 1);
-  // season bands and labels
-  let start = 0;
-  D.forEach((w, i) => { if (i === D.length - 1 || D[i + 1].season !== w.season) {
-    if (start > 0) { x.strokeStyle = css('--rule'); x.setLineDash([2, 3]); x.beginPath(); x.moveTo(X(start) - 3, m.t); x.lineTo(X(start) - 3, H - m.b); x.stroke(); x.setLineDash([]); }
-    x.fillStyle = css('--muted'); x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText(w.season.replace(' (to date)', ''), (X(start) + X(i)) / 2, H - m.b + 8); start = i + 1; } });
+  const { x, W, H, m, Y } = F, X = i => m.l + (W - m.l - m.r) * (D.length > 1 ? i / (D.length - 1) : 0.5);
+  const seasons = []; let start = 0;
+  D.forEach((w, i) => { if (i === D.length - 1 || D[i + 1].season !== w.season) { seasons.push({ s: w.season, a: start, b: i }); start = i + 1; } });
+  seasons.forEach((g, k) => {
+    if (k > 0) { x.strokeStyle = css('--rule'); x.setLineDash([2, 3]); x.beginPath(); x.moveTo(X(g.a) - 3, m.t); x.lineTo(X(g.a) - 3, H - m.b); x.stroke(); x.setLineDash([]); }
+    x.fillStyle = css('--muted'); x.textAlign = 'center'; x.textBaseline = 'top'; if (!ZOOM) x.fillText(g.s.replace(' (to date)', ''), (X(g.a) + X(g.b)) / 2, H - m.b + 8); });
+  if (ZOOM) D.forEach((w, i) => { if (i % 3 === 0) { x.fillStyle = css('--muted'); x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText(w.week.slice(5).replace('-', '/'), X(i), H - m.b + 8); } });
   x.setLineDash([4, 4]); x.strokeStyle = css('--muted'); x.beginPath(); x.moveTo(m.l, Y(0.25)); x.lineTo(W - m.r, Y(0.25)); x.stroke(); x.setLineDash([]);
   x.fillStyle = css('--muted'); x.textAlign = 'right'; x.textBaseline = 'bottom'; x.fillText('coin flip', W - m.r, Y(0.25) - 2);
-  [['model', css('--warn')], ['blend', css('--good')], ['market', css('--pen')]].forEach(([k, col]) => {
-    if (D[0][k] == null) return; x.strokeStyle = col; x.lineWidth = 1.8; x.lineJoin = 'round'; x.beginPath();
+  if (hv != null && D[hv]) { x.strokeStyle = css('--muted'); x.setLineDash([2, 3]); x.beginPath(); x.moveTo(X(hv), m.t); x.lineTo(X(hv), H - m.b); x.stroke(); x.setLineDash([]); }
+  SERIES.forEach(([k, v]) => {
+    if (HIDE[k] || D[0][k] == null) return; const col = css(v);
+    x.strokeStyle = col; x.lineWidth = ZOOM ? 2.2 : 1.8; x.lineJoin = 'round'; x.beginPath();
     D.forEach((w, i) => { const brk = i > 0 && D[i - 1].season !== w.season; x[i === 0 || brk ? 'moveTo' : 'lineTo'](X(i), Y(w[k])); }); x.stroke();
-    D.forEach((w, i) => { x.fillStyle = col; x.beginPath(); x.arc(X(i), Y(w[k]), 1.8, 0, 7); x.fill(); });
+    D.forEach((w, i) => { x.fillStyle = col; x.beginPath(); x.arc(X(i), Y(w[k]), i === hv ? 4.5 : ZOOM ? 2.6 : 1.8, 0, 7); x.fill(); });
   });
+  $('#rs-zoom').textContent = ZOOM ? '← ' + ZOOM.replace(' (to date)', '') + ' · all seasons' : 'click a season to zoom';
+  GEO['rs-week'] = { hit: mx => Math.max(0, Math.min(D.length - 1, Math.round((mx - m.l) / ((W - m.l - m.r) / Math.max(1, D.length - 1))))),
+    tip: i => { const w = D[i]; const yv = Math.min(...SERIES.filter(([k]) => !HIDE[k]).map(([k]) => Y(w[k])));
+      return { x: X(i), y: isFinite(yv) ? yv : m.t, html: `<b>Week of ${new Date(w.week + 'T12:00Z').toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}</b><span>season</span>${esc(w.season)}<span>games</span>${w.n}`
+        + SERIES.slice().reverse().filter(([k]) => !HIDE[k]).map(([k, v]) => `<span><i class="sw" style="background:var(${v})"></i>${k}</span>${f4(w[k])}`).join('') }; },
+    click: i => { ZOOM = ZOOM ? null : D[i].season; HOV['rs-week'] = null; hideTip('rs-week'); drawWeek(); } };
 }
 function drawGap() {
-  if (!RS || !RS.by_gap) return; const B = RS.by_gap;
+  if (!RS || !RS.by_gap) return; const B = RS.by_gap, hv = HOV['rs-gap'];
   const F = frame('#rs-gap', 0, 0.25, [0, 0.05, 0.10, 0.15, 0.20, 0.25], v => v.toFixed(2)); if (!F) return;
   const { x, W, H, m, Y } = F, slot = (W - m.l - m.r) / B.length, bw = Math.min(18, slot / 4.2);
+  const show = SERIES.slice().reverse().filter(([k]) => !HIDE[k]);
   B.forEach((b, i) => {
     const cx = m.l + slot * (i + 0.5);
-    [['market', css('--pen'), -1], ['blend', css('--good'), 0], ['model', css('--warn'), 1]].forEach(([k, col, sd]) => {
-      if (b[k] == null) return; x.fillStyle = col; x.globalAlpha = 0.9; x.fillRect(cx + sd * (bw + 2) - bw / 2, Y(b[k]), bw, Y(0) - Y(b[k])); x.globalAlpha = 1; });
+    if (i === hv) { x.fillStyle = css('--sunk'); x.fillRect(m.l + slot * i + 2, m.t, slot - 4, H - m.t - m.b); }
+    show.forEach(([k, v], j) => { if (b[k] == null) return; x.fillStyle = css(v); x.globalAlpha = hv == null || i === hv ? 0.92 : 0.45;
+      x.fillRect(cx + (j - (show.length - 1) / 2) * (bw + 2) - bw / 2, Y(b[k]), bw, Y(0) - Y(b[k])); x.globalAlpha = 1; });
     x.fillStyle = css('--muted'); x.textAlign = 'center'; x.textBaseline = 'top';
     x.fillText(Math.round(b.lo * 100) + (b.hi ? '–' + Math.round(b.hi * 100) : '+') + ' pts', cx, H - m.b + 6);
     x.fillText('n=' + b.n.toLocaleString(), cx, m.t);
   });
+  GEO['rs-gap'] = { hit: mx => { const i = Math.floor((mx - m.l) / slot); return i >= 0 && i < B.length ? i : null; },
+    tip: i => { const b = B[i], best = show.reduce((a, [k]) => b[k] < b[a] ? k : a, show[0] ? show[0][0] : 'market');
+      return { x: m.l + slot * (i + 0.5), y: Y(Math.max(...show.map(([k]) => b[k]))), html: `<b>Model–market gap ${Math.round(b.lo * 100)}${b.hi ? '–' + Math.round(b.hi * 100) : '+'} pts</b><span>games</span>${b.n.toLocaleString()}`
+        + show.map(([k, v]) => `<span><i class="sw" style="background:var(${v})"></i>${k}</span>${k === best ? '<em class="pos">' + f4(b[k]) + '</em>' : f4(b[k])}`).join('') }; } };
 }
-new MutationObserver(() => { drawCal(); drawWeek(); drawGap(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+// ---- chart interaction: hover / tap for values, click legend to hide a series ----
+function tipEl(id) { const c = document.getElementById(id), p = c.parentElement; let t = p.querySelector('.ctip');
+  if (!t) { t = document.createElement('div'); t.className = 'ctip'; t.setAttribute('role', 'status'); p.appendChild(t); } return { c, p, t }; }
+function showTip(id, i) {
+  const G = GEO[id]; if (!G || i == null) return hideTip(id); const r = G.tip(i); if (!r) return hideTip(id);
+  const { c, p, t } = tipEl(id); t.innerHTML = r.html; t.style.display = 'grid';
+  const cr = c.getBoundingClientRect(), pr = p.getBoundingClientRect(), px = cr.left - pr.left + r.x, py = cr.top - pr.top + r.y;
+  const w = t.offsetWidth, h = t.offsetHeight; let left = px + 14; if (left + w > p.clientWidth - 6) left = px - w - 14; if (left < 6) left = 6;
+  t.style.left = left + 'px'; t.style.top = Math.max(6, py - h / 2) + 'px';
+}
+function hideTip(id) { const t = document.getElementById(id).parentElement.querySelector('.ctip'); if (t) t.style.display = 'none'; }
+function interactive(id, redraw) {
+  const c = document.getElementById(id); if (!c || c.dataset.ix) return; c.dataset.ix = 1;
+  const at = ev => { const r = c.getBoundingClientRect(); return ev.clientX - r.left; };
+  const move = ev => { const G = GEO[id]; if (!G) return; const i = G.hit(at(ev)); if (i !== HOV[id]) { HOV[id] = i; redraw(); } showTip(id, i); c.style.cursor = G.click ? 'zoom-in' : 'crosshair'; };
+  c.addEventListener('pointermove', move);
+  c.addEventListener('pointerdown', ev => { move(ev); const G = GEO[id]; if (G && G.click && HOV[id] != null) G.click(HOV[id]); });
+  c.addEventListener('pointerleave', () => { HOV[id] = null; redraw(); hideTip(id); });
+}
+interactive('bkchart', () => drawBank()); interactive('rs-week', () => drawWeek()); interactive('rs-cal', () => drawCal()); interactive('rs-gap', () => drawGap());
+$('#rs-zoom').addEventListener('click', () => { if (ZOOM) { ZOOM = null; drawWeek(); } });
+$$('.lgb').forEach(b => b.addEventListener('click', () => {
+  const k = b.dataset.s; HIDE[k] = !HIDE[k];
+  if (SERIES.every(([s]) => HIDE[s])) HIDE[k] = false;   // keep at least one series on
+  $$('.lgb[data-s="' + k + '"]').forEach(x => x.setAttribute('aria-pressed', String(!HIDE[k])));
+  drawWeek(); drawGap();
+}));
 
 // light / dark switch (remembers the choice)
 { const btn = $('#theme'), cur = () => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');

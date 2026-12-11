@@ -77,7 +77,7 @@
       <div id="rs-tiles" class="kpis span-12"><div class="panel muted">Loading…</div></div>
 
       <div class="panel span-8">
-        <div class="ph"><h3>Weekly Brier score · market vs model V1 vs blend</h3><span class="lg"><i class="sw pen"></i>market <i class="sw warn"></i>model <i class="sw good"></i>blend</span></div>
+        <div class="ph"><h3>Weekly Brier score · market vs model V1 vs blend</h3><span class="lg"><button type="button" class="lgb zoom" id="rs-zoom"></button><button type="button" class="lgb" data-s="market" aria-pressed="true"><i class="sw pen"></i>market</button><button type="button" class="lgb" data-s="model" aria-pressed="true"><i class="sw warn"></i>model</button><button type="button" class="lgb" data-s="blend" aria-pressed="true"><i class="sw good"></i>blend</button></span></div>
         <canvas id="rs-week" class="ch" role="img" aria-label="Weekly Brier score of the market and the model across four seasons"></canvas>
       </div>
       <div class="panel span-4 tblwrap">
@@ -97,7 +97,7 @@
       </div>
 
       <div class="panel span-6">
-        <div class="ph"><h3>Error by model–market disagreement</h3><span class="lg"><i class="sw pen"></i>market <i class="sw warn"></i>model <i class="sw good"></i>blend</span></div>
+        <div class="ph"><h3>Error by model–market disagreement</h3><span class="lg"><button type="button" class="lgb" data-s="market" aria-pressed="true"><i class="sw pen"></i>market</button><button type="button" class="lgb" data-s="model" aria-pressed="true"><i class="sw warn"></i>model</button><button type="button" class="lgb" data-s="blend" aria-pressed="true"><i class="sw good"></i>blend</button></span></div>
         <canvas id="rs-gap" class="ch" role="img" aria-label="Brier score of market and model grouped by how far apart they are"></canvas>
       </div>
       <div class="panel span-6">
