@@ -478,4 +478,10 @@ function drawGap() {
     x.fillText('n=' + b.n.toLocaleString(), cx, m.t);
   });
 }
-new MutationObserver(drawCal).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+new MutationObserver(() => { drawCal(); drawWeek(); drawGap(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+// light / dark switch (remembers the choice)
+{ const btn = $('#theme'), cur = () => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const label = () => { btn.textContent = cur() === 'dark' ? 'light' : 'dark'; };
+  btn.addEventListener('click', () => { const t = cur() === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('edge-desk-theme', t); } catch (e) {} label(); });
+  label(); }

@@ -1,10 +1,18 @@
 /* edge desk. research dashboard */
 :root{
-  --paper:#0A0D12; --card:#10151C; --sunk:#151B24; --ink:#E4E9F0; --muted:#7D8899; --line:#1C2430; --rule:#283241;
-  --pen:#4C9AFF; --pen-soft:#13233D; --good:#34D399; --good-soft:#0F2A22; --bad:#F87171; --bad-soft:#2E1517; --warn:#F5B94A; --warn-soft:#2B2213;
+  --paper:#FAF8F3; --card:#FFFFFF; --sunk:#F2EFE7; --ink:#1B1B1A; --muted:#6B675E; --line:#E2DDD1; --rule:#CFC8B8;
+  --pen:#2350C2; --pen-soft:#E6ECFA; --good:#1D7A45; --good-soft:#DFF1E5; --bad:#B03A2E; --bad-soft:#F8E3DF; --warn:#B07A12; --warn-soft:#F7EDD5;
   --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --head:var(--sans); --ui:var(--sans); --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+:root[data-theme="dark"]{
+  --paper:#15140F; --card:#1C1B16; --sunk:#232119; --ink:#ECE8DD; --muted:#A39E90; --line:#2E2B24; --rule:#4A463C;
+  --pen:#8FAEFF; --pen-soft:#1E2740; --good:#5CCB8A; --good-soft:#163222; --bad:#FF8B7D; --bad-soft:#3E1E1A; --warn:#E3B65C; --warn-soft:#352A13;
   color-scheme:dark;
 }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#15140F; --card:#1C1B16; --sunk:#232119; --ink:#ECE8DD; --muted:#A39E90; --line:#2E2B24; --rule:#4A463C;
+  --pen:#8FAEFF; --pen-soft:#1E2740; --good:#5CCB8A; --good-soft:#163222; --bad:#FF8B7D; --bad-soft:#3E1E1A; --warn:#E3B65C; --warn-soft:#352A13;
+  color-scheme:dark; } }
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--paper);color:var(--ink);font:17px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
@@ -228,9 +236,10 @@ tbody tr:hover td{background:var(--sunk)}
 .side .nm{font-size:15px}
 .side .say{font-size:13.5px}
 .chips button{font-family:var(--mono);font-size:11.5px;border-radius:3px;letter-spacing:.04em}
-.chips button[aria-pressed="true"]{background:var(--pen);border-color:var(--pen);color:#fff}
-button.primary{background:var(--pen);border-color:var(--pen);color:#fff}
+.chips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+button.primary{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .game{border-radius:4px}
 footer.page{font-size:11.5px;font-family:var(--mono);max-width:none}
 .prose{max-width:80ch}
 .prose h2{font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.theme{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;padding:2px 8px;color:var(--muted);background:transparent}
