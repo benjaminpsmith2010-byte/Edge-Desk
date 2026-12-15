@@ -374,7 +374,7 @@ function route() {
 }
 window.addEventListener('hashchange', route);
 { const p = ts(DATA.pulled), nx = new Date(); nx.setUTCSeconds(0, 0);
-  const runs = [[11, 17], [21, 17]].map(([h, mi]) => { const d = new Date(nx); d.setUTCHours(h, mi); if (d <= nx) d.setUTCDate(d.getUTCDate() + 1); return d; }).sort((a, b) => a - b)[0];
+  const runs = [[11, 17], [16, 47], [21, 17], [23, 37]].map(([h, mi]) => { const d = new Date(nx); d.setUTCHours(h, mi); if (d <= nx) d.setUTCDate(d.getUTCDate() + 1); return d; }).sort((a, b) => a - b)[0];
   const f = d => d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const stale = Date.now() - p > 36 * 3600e3; if (stale) document.querySelector('.live').style.background = 'var(--warn)';
   $('#st-refresh').textContent = (stale ? 'PIPELINE STALE' : 'PIPELINE OK') + ' · LAST ' + f(new Date(p)).toUpperCase() + ' · NEXT ' + f(runs).toUpperCase(); }

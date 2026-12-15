@@ -94,7 +94,7 @@
 
         <h3>Method</h3>
         <ol class="steps">
-          <li><b>Data.</b> Every Division I game: scores, team records and moneyline odds from ESPN’s public feeds, collected automatically twice a day. Past seasons (2023–24 to 2025–26) are rebuilt the same way, using only information available before each game.</li>
+          <li><b>Data.</b> Every Division I game: scores, team records and moneyline odds from ESPN’s public feeds, collected automatically four times a day. Past seasons (2023–24 to 2025–26) are rebuilt the same way, using only information available before each game.</li>
           <li><b>Three forecasts per game, saved before tipoff.</b> The market’s win probability (the moneyline with the sportsbook’s margin removed), my model’s on its own, and a 70/30 blend of the two. Each one is timestamped and frozen when the game starts.</li>
           <li><b>Removing the margin.</b> The two sides of a moneyline add up to more than 100%. I remove the extra with the Shin method and check every result with the power and proportional methods too.</li>
           <li><b>The models.</b> V1 uses only each team’s record, pulled toward .500 with ten imaginary games, turned into a strength rating, plus a home-court adjustment. V2 adds more public information: scoring margins, strength of schedule and rest.</li>
@@ -236,6 +236,7 @@
           <li><span>2026-12-10</span>De-vig robustness check (proportional, Shin, power). The favorite–longshot gap depends on the method.</li>
           <li><span>2026-12-10</span>Excluded closing lines whose two sides sum to ≤100% (1,321 Betfair rows, 2023–24) and non-sportsbook sources.</li>
           <li><span>2026-12-10</span>Market probability switched to Shin everywhere; logged blends use the de-vigged price, ESPN’s predictor only when no price exists. Past seasons recomputed.</li>
+          <li><span>2026-12-15</span>Refresh runs four times a day (6:17am, 11:47am, 4:17pm, 6:37pm ET) because GitHub was running scheduled jobs hours late.</li>
         </ol>
       </div>
 
