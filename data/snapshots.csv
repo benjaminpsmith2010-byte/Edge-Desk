@@ -2257,3 +2257,129 @@ snapshot_utc,game_id,tipoff_utc,away,home,book,away_ml,home_ml,home_spread,total
 2026-12-18T20:50Z,401921677,2026-12-20T03:00Z,BYU Cougars,San Diego State Aztecs,,,,,,10-2,8-2,,0.266,0.4643,0.3201
 2026-12-18T20:50Z,401920302,2026-12-20T03:00Z,La Sierra Golden Eagles,Cal State Northridge Matadors,,,,,,,5-5,,0.998,,0.998
 2026-12-18T20:50Z,401909756,2026-12-20T03:00Z,Baylor Bears,Washington Huskies,,,,,,7-3,7-5,,0.289,0.5441,0.3596
+2026-12-19T00:30Z,401909793,2026-12-19T17:00Z,Kansas Jayhawks,Ohio State Buckeyes,DraftKings,-315,+253,7.5,158.5,9-2,7-5,0.2621,0.252,0.375,0.2937
+2026-12-19T00:30Z,401920571,2026-12-19T17:00Z,Seton Hall Pirates,Georgetown Hoyas,DraftKings,+123,-149,-2.5,143.5,11-1,9-3,0.575,0.463,0.4947,0.5511
+2026-12-19T00:30Z,401919741,2026-12-19T17:00Z,Chicago State Cougars,South Dakota Coyotes,,,,,,4-9,7-8,,0.773,0.6817,0.7477
+2026-12-19T00:30Z,401911268,2026-12-19T17:00Z,Mercyhurst Lakers,St. Bonaventure Bonnies,DraftKings,,,-15.5,134.5,7-8,9-3,,0.919,0.7388,0.8821
+2026-12-19T00:30Z,401909540,2026-12-19T17:00Z,Syracuse Orange,Providence Friars,DraftKings,+121,-147,-2.5,142.5,9-2,8-4,0.5713,0.505,0.4194,0.5258
+2026-12-19T00:30Z,401927344,2026-12-19T18:00Z,Franklin Pierce Ravens,Delaware State Hornets,,,,,,,5-8,,0.992,,0.992
+2026-12-19T00:30Z,401922516,2026-12-19T18:00Z,Murray State Racers,Indiana State Sycamores,DraftKings,,,15.5,154.5,12-1,5-7,,0.2082,0.305,0.2347
+2026-12-19T00:30Z,401921189,2026-12-19T18:00Z,Monmouth Hawks,Pennsylvania Quakers,DraftKings,,,-9.5,152.5,1-11,8-4,,0.8,0.8518,0.8168
+2026-12-19T00:30Z,401920068,2026-12-19T18:00Z,Rhode Island Rams,Northeastern Huskies,DraftKings,-188,+155,4.5,148.5,9-2,5-7,0.3697,0.439,0.3833,0.3738
+2026-12-19T00:30Z,401916301,2026-12-19T18:00Z,South Carolina Gamecocks,Maryland Terrapins,DraftKings,+184,-225,-5.5,139.5,9-2,6-6,0.6701,0.637,0.3333,0.5715
+2026-12-19T00:30Z,401911825,2026-12-19T18:00Z,Tennessee Tech Golden Eagles,The Citadel Bulldogs,DraftKings,,,11.5,162.5,10-3,6-6,,0.3,0.4431,0.3404
+2026-12-19T00:30Z,401911059,2026-12-19T18:00Z,Stonehill Skyhawks,Massachusetts Minutemen,,,,,,6-6,5-5,,0.86,0.5987,0.8007
+2026-12-19T00:30Z,401911058,2026-12-19T18:00Z,Ball State Cardinals,Miami (OH) RedHawks,DraftKings,,,-12.5,150.5,4-7,8-2,,0.841,0.787,0.8261
+2026-12-19T00:30Z,401918954,2026-12-19T18:30Z,Eastern Michigan Eagles,Louisville Cardinals,DraftKings,,,-23.5,140.5,7-4,8-4,,0.966,0.6178,0.9233
+2026-12-19T00:30Z,401928820,2026-12-19T19:00Z,Kuyper Cougars,Purdue Fort Wayne Mastodons,,,,,,,6-6,,0.996,,0.996
+2026-12-19T00:30Z,401925861,2026-12-19T19:00Z,Wright State Raiders,Temple Owls,DraftKings,-117,-103,1.5,150.5,9-3,6-6,0.4841,0.521,0.4602,0.4769
+2026-12-19T00:30Z,401925843,2026-12-19T19:00Z,Maryland Eastern Shore Hawks,Hampton Pirates,,,,,,2-13,3-9,,0.879,0.6867,0.8353
+2026-12-19T00:30Z,401922215,2026-12-19T19:00Z,Tarleton State Texans,Florida Gulf Coast Eagles,,,,,,8-4,5-7,,0.707,0.4626,0.6391
+2026-12-19T00:30Z,401922058,2026-12-19T19:00Z,Radford Highlanders,UNC Wilmington Seahawks,,,,,,6-7,11-1,,0.76,0.8127,0.7768
+2026-12-19T00:30Z,401921247,2026-12-19T19:00Z,Presbyterian Blue Hose,Navy Midshipmen,,,,,,5-7,7-6,,0.433,0.6614,0.503
+2026-12-19T00:30Z,401920200,2026-12-19T19:00Z,Coppin State Eagles,Saint Joseph's Hawks,,,,,,3-11,9-2,,0.953,0.8565,0.9335
+2026-12-19T00:30Z,401918999,2026-12-19T19:00Z,Kennesaw State Owls,South Florida Bulls,DraftKings,,,-9.5,162.5,8-3,8-4,,0.801,0.5701,0.7426
+2026-12-19T00:30Z,401917973,2026-12-19T19:00Z,Abilene Christian Wildcats,Stetson Hatters,,,,,,7-5,3-9,,0.5994,0.4153,0.5448
+2026-12-19T00:30Z,401917909,2026-12-19T19:00Z,West Florida Argonauts,West Georgia Wolves,,,,,,4-9,4-8,,0.575,0.6164,0.5875
+2026-12-19T00:30Z,401911828,2026-12-19T19:00Z,Mercer Bears,Chattanooga Mocs,DraftKings,+156,-190,-3.5,158.5,6-7,8-4,0.6323,0.711,0.7016,0.6538
+2026-12-19T00:30Z,401911057,2026-12-19T19:00Z,Buffalo Bulls,Ohio Bobcats,DraftKings,+203,-250,-5.5,155.5,5-6,7-3,0.6921,0.739,0.7111,0.6979
+2026-12-19T00:30Z,401911056,2026-12-19T19:00Z,Bowling Green Falcons,Akron Zips,DraftKings,,,-8.5,149.5,5-5,8-3,,0.853,0.708,0.817
+2026-12-19T00:30Z,401929203,2026-12-19T19:30Z,Texas Southern Tigers,Texas State Bobcats,,,,,,1-10,13-2,,0.974,0.9056,0.9614
+2026-12-19T00:30Z,401917174,2026-12-19T19:30Z,Lafayette Leopards,Penn State Nittany Lions,,,,,,5-7,8-4,,0.9259,0.7211,0.8863
+2026-12-19T00:30Z,401912714,2026-12-19T19:30Z,North Carolina Tar Heels,Kentucky Wildcats,DraftKings,-113,-107,1.5,150.5,8-3,8-3,0.4932,0.508,0.5,0.4952
+2026-12-19T00:30Z,401926738,2026-12-19T20:00Z,Champion Christian Tigers,UT Martin Skyhawks,,,,,,,8-6,,0.999,,0.999
+2026-12-19T00:30Z,401922052,2026-12-19T20:00Z,Morgan State Bears,Longwood Lancers,,,,,,4-8,7-6,,0.908,0.7016,0.8652
+2026-12-19T00:30Z,401921102,2026-12-19T20:00Z,Rice Owls,Denver Pioneers,DraftKings,-121,+100,1.5,147.5,9-3,5-9,0.4762,0.552,0.3785,0.4464
+2026-12-19T00:30Z,401921015,2026-12-19T20:00Z,Lindenwood Lions,Kansas City Roos,DraftKings,+188,-230,-5.5,148.5,6-7,7-7,0.6749,0.59,0.6194,0.6587
+2026-12-19T00:30Z,401920919,2026-12-19T20:00Z,Eastern Illinois Panthers,Northern Illinois Huskies,DraftKings,,,-14.5,138.5,3-10,8-4,,0.922,0.8016,0.8955
+2026-12-19T00:30Z,401920207,2026-12-19T20:00Z,VCU Rams,Mississippi State Bulldogs,DraftKings,-126,+104,1.5,145.5,9-2,8-4,0.4663,0.434,0.4194,0.4521
+2026-12-19T00:30Z,401917957,2026-12-19T20:00Z,Bellarmine Knights,Austin Peay Governors,,,,,,7-7,4-7,,0.656,0.528,0.6191
+2026-12-19T00:30Z,401911954,2026-12-19T20:00Z,James Madison Dukes,Southern Miss Golden Eagles,DraftKings,-192,+158,4.5,152.5,8-4,6-7,0.365,0.31,0.4863,0.4004
+2026-12-19T00:30Z,401911953,2026-12-19T20:00Z,Georgia Southern Eagles,Arkansas State Red Wolves,DraftKings,,,-12.5,175.5,5-9,10-3,,0.834,0.7966,0.8234
+2026-12-19T00:30Z,401902286,2026-12-19T20:00Z,Butler Bulldogs,Georgia Tech Yellow Jackets,DraftKings,-425,+333,9.5,164.5,7-5,7-5,0.2107,0.215,0.5,0.2841
+2026-12-19T00:30Z,401909735,2026-12-19T20:30Z,West Virginia Mountaineers,Wake Forest Demon Deacons,DraftKings,-291,+235,6.5,142.5,10-2,9-3,0.2771,0.23,0.4495,0.3248
+2026-12-19T00:30Z,401920768,2026-12-19T20:30Z,Alabama A&M Bulldogs,Tennessee State Tigers,,,,,,6-5,6-4,,0.857,0.6237,0.803
+2026-12-19T00:30Z,401920081,2026-12-19T20:30Z,Towson Tigers,George Mason Patriots,DraftKings,+188,-230,-5.5,129.5,7-4,9-2,0.6749,0.727,0.6,0.6531
+2026-12-19T00:30Z,401918975,2026-12-19T20:30Z,SMU Mustangs,UNLV Rebels,DraftKings,-305,+246,6.5,157.5,10-2,6-5,0.268,0.294,0.3392,0.2883
+2026-12-19T00:30Z,401924748,2026-12-19T21:00Z,St. Joseph's Brooklyn Bears,Yale Bulldogs,,,,,,,7-6,,0.999,,0.999
+2026-12-19T00:30Z,401923320,2026-12-19T21:00Z,UAlbany Great Danes,Drexel Dragons,,,,,,4-10,5-6,,0.884,0.6933,0.8411
+2026-12-19T00:30Z,401922237,2026-12-19T21:00Z,Queens University Royals,North Alabama Lions,,,,,,7-7,6-6,,0.3093,0.5987,0.3912
+2026-12-19T00:30Z,401920803,2026-12-19T21:00Z,Wisconsin Badgers,Auburn Tigers,DraftKings,+215,-265,-6.5,143.5,6-5,8-3,0.7043,0.785,0.5963,0.6736
+2026-12-19T00:30Z,401911955,2026-12-19T21:00Z,Marshall Thundering Herd,Louisiana Ragin' Cajuns,DraftKings,-168,+138,3.5,134.5,7-5,3-8,0.3967,0.419,0.4334,0.4076
+2026-12-19T00:30Z,401911951,2026-12-19T21:00Z,App State Mountaineers,Louisiana Tech Bulldogs,DraftKings,+138,-168,-3.5,130.5,8-4,9-4,0.6033,0.4745,0.6164,0.6073
+2026-12-19T00:30Z,401911827,2026-12-19T21:00Z,Western Carolina Catamounts,Furman Paladins,DraftKings,+247,-307,-6.5,149.5,6-6,11-2,0.7331,0.73,0.7732,0.7456
+2026-12-19T00:30Z,401911826,2026-12-19T21:00Z,UNC Greensboro Spartans,East Tennessee State Buccaneers,DraftKings,,,-9.5,142.5,4-8,8-5,,0.773,0.7369,0.7626
+2026-12-19T00:30Z,401924862,2026-12-19T21:30Z,Quinnipiac Bobcats,UCLA Bruins,DraftKings,,,-33.5,146.5,4-7,10-1,,0.992,0.8326,0.9793
+2026-12-19T00:30Z,401920883,2026-12-19T21:30Z,Jacksonville Dolphins,USC Trojans,,,,,,4-9,11-1,,0.984,0.8609,0.9686
+2026-12-19T00:30Z,401925035,2026-12-19T21:30Z,McNeese Cowboys,Northwestern State Demons,,,,,,9-2,5-6,,0.292,0.4041,0.3238
+2026-12-19T00:30Z,401925017,2026-12-19T21:30Z,Lamar Cardinals,Texas A&M-Corpus Christi Islanders,,,,,,6-5,5-6,,0.641,0.5522,0.6151
+2026-12-19T00:30Z,401924958,2026-12-19T21:30Z,LSU New Orleans Privateers,Houston Christian Huskies,,,,,,3-8,8-3,,0.845,0.7975,0.8318
+2026-12-19T00:30Z,401920969,2026-12-19T21:30Z,Morehead State Eagles,UNC Asheville Bulldogs,,,,,,5-8,5-8,,0.764,0.5987,0.7196
+2026-12-19T00:30Z,401920407,2026-12-19T21:30Z,Virginia Tech Hokies,UCF Knights,DraftKings,-133,+110,1.5,154.5,9-3,7-5,0.4527,0.321,0.4068,0.4388
+2026-12-19T00:30Z,401920353,2026-12-19T21:30Z,Sacramento State Hornets,Fresno State Bulldogs,DraftKings,+231,-286,-7.5,153.5,2-7,8-4,0.7194,0.713,0.787,0.741
+2026-12-19T00:30Z,401911952,2026-12-19T21:30Z,Coastal Carolina Chanticleers,Troy Trojans,DraftKings,,,-1.5,139.5,7-6,5-7,,0.645,0.5326,0.6123
+2026-12-19T00:30Z,401921675,2026-12-19T22:00Z,Gonzaga Bulldogs,Michigan State Spartans,DraftKings,+107,-129,-1.5,148.5,7-4,10-1,0.5401,0.539,0.6522,0.5747
+2026-12-19T00:30Z,401924995,2026-12-19T22:00Z,Nicholls Colonels,Incarnate Word Cardinals,,,,,,2-10,1-11,,0.634,0.5452,0.608
+2026-12-19T00:30Z,401920714,2026-12-19T22:00Z,Southeast Missouri State Redhawks,Lipscomb Bisons,,,,,,5-8,5-9,,0.755,0.5808,0.708
+2026-12-19T00:30Z,401919053,2026-12-19T22:00Z,Holy Cross Crusaders,TCU Horned Frogs,,,,,,3-10,9-2,,0.995,0.8484,0.9855
+2026-12-19T00:30Z,401911829,2026-12-19T22:00Z,Wofford Terriers,Samford Bulldogs,DraftKings,,,-4.5,156.5,6-7,7-4,,0.682,0.6845,0.6828
+2026-12-19T00:30Z,401925092,2026-12-19T22:30Z,Stephen F. Austin Lumberjacks,UT Rio Grande Valley Vaqueros,,,,,,8-3,6-5,,0.404,0.5025,0.4331
+2026-12-19T00:30Z,401909768,2026-12-19T22:30Z,Colorado Buffaloes,Purdue Boilermakers,DraftKings,,,-5.5,139.5,6-5,6-6,,0.724,0.4762,0.6562
+2026-12-19T00:30Z,401922228,2026-12-19T23:00Z,North Florida Ospreys,UT Arlington Mavericks,,,,,,8-5,7-5,,0.783,0.5793,0.7299
+2026-12-19T00:30Z,401920822,2026-12-19T23:00Z,SE Louisiana Lions,East Texas A&M Lions,,,,,,5-7,4-7,,0.633,0.5731,0.6154
+2026-12-19T00:30Z,401911956,2026-12-19T23:00Z,Old Dominion Monarchs,South Alabama Jaguars,DraftKings,,,1.5,128.5,8-4,7-6,,0.424,0.5298,0.4554
+2026-12-19T00:30Z,401911215,2026-12-19T23:00Z,San Francisco Dons,George Washington Revolutionaries,DraftKings,+230,-285,-6.5,141.5,9-4,10-2,0.7186,0.715,0.5794,0.6797
+2026-12-19T00:30Z,401911193,2026-12-19T23:00Z,Dayton Flyers,Liberty Flames,DraftKings,-108,-112,-1.5,139.5,6-6,8-4,0.5045,0.566,0.683,0.5605
+2026-12-19T00:30Z,401909747,2026-12-19T23:30Z,Arkansas Razorbacks,Arizona Wildcats,DraftKings,+265,-331,-7.5,159.5,8-3,9-2,0.747,0.705,0.5517,0.6943
+2026-12-19T00:30Z,401920573,2026-12-19T23:30Z,Xavier Musketeers,Marquette Golden Eagles,DraftKings,+246,-306,-6.5,150.5,9-3,8-4,0.7323,0.852,0.5518,0.6829
+2026-12-19T00:30Z,401918964,2026-12-20T00:00Z,NC State Wolfpack,Ole Miss Rebels,DraftKings,+201,-247,-5.5,147.5,9-3,10-1,0.6898,0.631,0.5882,0.6607
+2026-12-19T00:30Z,401921761,2026-12-20T00:00Z,Sam Houston Bearkats,Utah Utes,DraftKings,+164,-200,-4.5,149.5,6-6,6-5,0.6439,0.632,0.6214,0.6372
+2026-12-19T00:30Z,401921146,2026-12-20T00:00Z,Montreat Cavaliers,Elon Phoenix,,,,,,,6-6,,0.998,,0.998
+2026-12-19T00:30Z,401917579,2026-12-20T00:30Z,Washington State Cougars,Seattle U Redhawks,DraftKings,+187,-229,-5.5,142.5,5-8,9-3,0.6738,0.687,0.6947,0.6801
+2026-12-19T00:30Z,401920572,2026-12-20T01:00Z,Villanova Wildcats,Creighton Bluejays,DraftKings,+186,-227,-5.5,148.5,8-3,9-3,0.6723,0.722,0.6164,0.6559
+2026-12-19T00:30Z,401917945,2026-12-20T01:00Z,Central Arkansas Bears,Oral Roberts Golden Eagles,DraftKings,,,2.5,147.5,9-4,6-5,,0.46,0.5134,0.476
+2026-12-19T00:30Z,401917580,2026-12-20T01:00Z,Wyoming Cowboys,Portland Pilots,DraftKings,-402,+317,9.5,150.5,9-3,6-7,0.2195,0.218,0.4387,0.2765
+2026-12-19T00:30Z,401920466,2026-12-20T01:30Z,DePaul Blue Demons,St. John's Red Storm,DraftKings,,,-11.5,144.5,8-3,10-2,,0.855,0.663,0.8092
+2026-12-19T00:30Z,401925870,2026-12-20T01:30Z,Utah State Aggies,Tulsa Golden Hurricane,DraftKings,,,12.5,154.5,10-1,9-3,,0.131,0.4118,0.1929
+2026-12-19T00:30Z,401918081,2026-12-20T02:00Z,Clemson Tigers,Cincinnati Bearcats,DraftKings,,,-7.5,139.5,6-6,10-1,,0.77,0.7143,0.7541
+2026-12-19T00:30Z,401917581,2026-12-20T02:00Z,Cal State Bakersfield Roadrunners,Loyola Marymount Lions,DraftKings,,,-6.5,151.5,6-4,6-7,,0.808,0.528,0.7388
+2026-12-19T00:30Z,401921677,2026-12-20T03:00Z,BYU Cougars,San Diego State Aztecs,DraftKings,,,4.5,157.5,10-2,8-2,,0.266,0.4643,0.3201
+2026-12-19T00:30Z,401920302,2026-12-20T03:00Z,La Sierra Golden Eagles,Cal State Northridge Matadors,,,,,,,5-5,,0.998,,0.998
+2026-12-19T00:30Z,401909756,2026-12-20T03:00Z,Baylor Bears,Washington Huskies,DraftKings,,,8.5,146.5,7-3,7-5,,0.289,0.5441,0.3596
+2026-12-19T00:30Z,401920928,2026-12-20T17:00Z,Central Penn Knights,Mount St. Mary's Mountaineers,,,,,,,3-9,,0.991,,0.991
+2026-12-19T00:30Z,401920779,2026-12-20T17:00Z,Siena Saints,Colgate Raiders,,,,,,10-3,6-6,,0.674,0.4431,0.6082
+2026-12-19T00:30Z,401912237,2026-12-20T17:00Z,Army Black Knights,Rutgers Scarlet Knights,,,,,,6-7,7-4,,0.963,0.6845,0.9251
+2026-12-19T00:30Z,401909560,2026-12-20T17:00Z,New Haven Chargers,Boston College Eagles,,,,,,6-6,9-3,,0.964,0.723,0.9302
+2026-12-19T00:30Z,401909703,2026-12-20T18:00Z,Houston Cougars,Florida State Seminoles,,,,,,11-1,9-3,,0.104,0.3962,0.1633
+2026-12-19T00:30Z,401923404,2026-12-20T18:00Z,Boston University Terriers,UMass Lowell River Hawks,,,,,,8-4,8-6,,0.68,0.5497,0.6428
+2026-12-19T00:30Z,401923313,2026-12-20T18:00Z,Manhattan Jaspers,New Hampshire Wildcats,,,,,,6-7,6-7,,0.689,0.5987,0.663
+2026-12-19T00:30Z,401920910,2026-12-20T18:00Z,Delaware Blue Hens,Bryant Bulldogs,,,,,,8-4,5-8,,0.289,0.4427,0.332
+2026-12-19T00:30Z,401919045,2026-12-20T18:00Z,Northwestern Wildcats,Oklahoma State Cowboys,,,,,,6-6,9-3,,0.888,0.6364,0.8344
+2026-12-19T00:30Z,401926760,2026-12-20T19:00Z,Lehigh Mountain Hawks,Florida International Panthers,,,,,,6-5,7-4,,0.723,0.6439,0.7004
+2026-12-19T00:30Z,401924848,2026-12-20T19:00Z,Niagara Purple Eagles,Duquesne Dukes,,,,,,5-6,8-4,,0.91,0.7033,0.8674
+2026-12-19T00:30Z,401922026,2026-12-20T19:00Z,Idaho State Bengals,North Dakota State Bison,,,,,,4-8,4-11,,0.725,0.5479,0.6762
+2026-12-19T00:30Z,401920756,2026-12-20T19:00Z,Bethany (WV) Bison,Youngstown State Penguins,,,,,,,7-6,,0.997,,0.997
+2026-12-19T00:30Z,401920699,2026-12-20T19:00Z,Vermont Catamounts,Robert Morris Colonials,,,,,,4-10,3-9,,0.585,0.5869,0.5856
+2026-12-19T00:30Z,401920243,2026-12-20T19:00Z,Sacred Heart Pioneers,Dartmouth Big Green,,,,,,4-8,6-6,,0.722,0.683,0.7106
+2026-12-19T00:30Z,401916311,2026-12-20T19:00Z,Alcorn State Braves,Minnesota Golden Gophers,,,,,,0-12,8-4,,0.994,0.8799,0.9848
+2026-12-19T00:30Z,401911207,2026-12-20T19:00Z,Central Connecticut Blue Devils,Fordham Rams,,,,,,6-6,11-2,,0.913,0.7732,0.8822
+2026-12-19T00:30Z,401906789,2026-12-20T19:00Z,Gardner-Webb Runnin' Bulldogs,Georgia Bulldogs,,,,,,3-9,9-3,,0.99,0.8204,0.9752
+2026-12-19T00:30Z,401920433,2026-12-20T20:00Z,UConn Huskies,Virginia Cavaliers,,,,,,8-3,11-1,,0.402,0.6214,0.4677
+2026-12-19T00:30Z,401926014,2026-12-20T20:00Z,UT Southern Firehawks,Middle Tennessee Blue Raiders,,,,,,,8-5,,0.999,,0.999
+2026-12-19T00:30Z,401918062,2026-12-20T20:00Z,Southern Jaguars,California Golden Bears,,,,,,2-9,9-3,,0.949,0.8393,0.9271
+2026-12-19T00:30Z,401911259,2026-12-20T20:00Z,Jackson State Tigers,Saint Louis Billikens,,,,,,2-9,8-4,,0.988,0.8117,0.9714
+2026-12-19T00:30Z,401919766,2026-12-20T21:00Z,Fairleigh Dickinson Knights,Nebraska Cornhuskers,,,,,,7-4,11-1,,0.993,0.749,0.978
+2026-12-19T00:30Z,401906858,2026-12-20T21:00Z,Marist Red Foxes,Tennessee Volunteers,,,,,,4-6,9-3,,0.989,0.7614,0.9706
+2026-12-19T00:30Z,401925891,2026-12-20T21:00Z,Regis University REGIS UNIVERSITY,Northern Colorado Bears,,,,,,,6-6,,0.997,,0.997
+2026-12-19T00:30Z,401925835,2026-12-20T21:00Z,Bethune-Cookman Wildcats,North Texas Mean Green,,,,,,1-10,8-4,,0.809,0.8434,0.8199
+2026-12-19T00:30Z,401920360,2026-12-20T21:00Z,Northern Kentucky Norse,Harvard Crimson,,,,,,7-6,3-8,,0.723,0.457,0.6502
+2026-12-19T00:30Z,401925920,2026-12-20T21:30Z,Portland State Vikings,Oregon Ducks,,,,,,9-4,7-5,,0.874,0.5351,0.8019
+2026-12-19T00:30Z,401920163,2026-12-20T22:00Z,Utah Tech Trailblazers,Cal State Fullerton Titans,,,,,,6-6,6-4,,0.709,0.6458,0.6907
+2026-12-19T00:30Z,401925884,2026-12-20T23:00Z,North Dakota Fighting Hawks,Montana State Bobcats,,,,,,8-6,5-6,,0.919,0.5344,0.8509
+2026-12-19T00:30Z,401923266,2026-12-20T23:00Z,Colorado State Rams,Florida Atlantic Owls,,,,,,8-5,7-5,,0.258,0.48,0.3179
+2026-12-19T00:30Z,401929397,2026-12-21T00:00Z,Omaha Mavericks,Kent State Golden Flashes,,,,,,6-7,8-3,,0.832,0.6393,0.7844
+2026-12-19T00:30Z,401917582,2026-12-21T00:00Z,San Diego Toreros,Arizona State Sun Devils,,,,,,9-3,8-3,,0.879,0.5808,0.8155
+2026-12-19T00:30Z,401913533,2026-12-21T00:30Z,Illinois Fighting Illini,Missouri Tigers,,,,,,10-1,7-5,,0.069,0.3243,0.1149
+2026-12-19T00:30Z,401911236,2026-12-21T01:30Z,Nevada Wolf Pack,Loyola Chicago Ramblers,,,,,,10-2,8-4,,0.228,0.4027,0.2745
+2026-12-19T00:30Z,401930158,2026-12-21T02:00Z,Howard Bison,UTEP Miners,,,,,,7-6,7-3,,0.704,0.6723,0.6947
+2026-12-19T00:30Z,401929008,2026-12-21T03:00Z,UC Irvine Anteaters,Hawai'i Rainbow Warriors,,,,,,7-3,7-3,,0.457,0.5987,0.4998
