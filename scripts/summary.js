@@ -214,9 +214,21 @@ const out = {
   shin_z: zBySeason(),
   by_gap: byGap(),
   live_logged: live.length,
-  v2_live: (() => { const v = live.filter(r => r.p_v2_home != null), fin = v.filter(r => r.home_win != null && r.p_v2_blend_close_home != null);
-    return { frozen_on: (v[0] || {}).v2_version || null, logged: v.length, scored: fin.length,
-      test_b: fin.filter(r => r.tipoff_utc >= '2027-02-15').length }; })(),
+  v2_live: (() => {
+    const v = live.filter(r => r.p_v2_home != null);
+    const fin = v.filter(r => r.home_win != null && r.p_v2_blend_close_home != null && r.p_market_close_home != null && !NOT_A_BOOK.test(r.close_book || ''))
+      .sort((a, b) => a.tipoff_utc.localeCompare(b.tipoff_utc));
+    const sc = L => { if (!L.length) return { n: 0 };
+      const y = L.map(r => r.home_win), m = L.map(r => r.p_market_close_home), b = L.map(r => r.p_v2_blend_close_home), q = L.map(r => r.p_v2_home);
+      const B = ps => ps.reduce((a, p, i) => a + (p - y[i]) ** 2, 0) / L.length, d = y.map((yi, i) => (m[i] - yi) ** 2 - (b[i] - yi) ** 2);
+      const mu = d.reduce((a, x) => a + x, 0) / d.length, sd = d.length > 1 ? Math.sqrt(d.reduce((a, x) => a + (x - mu) ** 2, 0) / (d.length - 1)) : 0, h = 1.96 * sd / Math.sqrt(d.length);
+      return { n: L.length, market: r4(B(m)), v2: r4(B(q)), blend: r4(B(b)), gain: { diff: Math.round(mu * 1e5) / 1e5, lo: Math.round((mu - h) * 1e5) / 1e5, hi: Math.round((mu + h) * 1e5) / 1e5 } }; };
+    const pilot = fin.filter(r => r.tipoff_utc < '2027-02-15'), test = fin.filter(r => r.tipoff_utc >= '2027-02-15');
+    let cum = 0; const path = fin.map(r => { cum += (r.p_market_close_home - r.home_win) ** 2 - (r.p_v2_blend_close_home - r.home_win) ** 2; return [r.tipoff_utc.slice(0, 10), Math.round(cum * 1e4) / 1e4]; });
+    return { frozen_on: (v[0] || {}).v2_version || null, logged: v.length, scored: fin.length, test_b: test.length,
+      pilot: sc(pilot), test: sc(test), path,
+      recent: fin.slice(-25).reverse().map(r => ({ t: r.tipoff_utc, away: r.away, home: r.home, score: `${r.away_score}–${r.home_score}`, market: r.p_market_close_home, v2: r.p_v2_home, blend: r.p_v2_blend_close_home, margin: r.margin_v2_home, spread: r.close_home_spread, home_win: r.home_win })) };
+  })(),
   tonight: live.filter(r => r.home_win == null && r.status !== 'canceled' && r.status !== 'postponed')
     .sort((a, b) => a.tipoff_utc.localeCompare(b.tipoff_utc)).slice(0, 40)
     .map(r => ({ t: r.tipoff_utc, away: r.away, home: r.home, market: r4(r.p_market_home), espn: r4(r.p_espn_home), model: r4(r.p_model_home), blend: r4(r.p_blend_home), v2: r4(r.p_v2_home), v2blend: r4(r.p_v2_blend_home), margin: r.margin_v2_home })),

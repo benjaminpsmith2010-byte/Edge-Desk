@@ -363,14 +363,15 @@ window.addEventListener('resize', drawBank);
 new MutationObserver(drawBank).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
 
 // ---- routing ----
-const VIEWS = ['slate', 'mission', 'research', 'bankroll', 'how', 'tools'];
+const VIEWS = ['slate', 'mission', 'v1', 'v2', 'research', 'bankroll', 'how', 'tools'];
 function route() {
   let v = location.hash.slice(1); if (v === 'odds-lab') v = 'tools';
   if (!VIEWS.includes(v)) v = 'slate';
   VIEWS.forEach(n => $('#v-' + (n === 'tools' ? 'odds-lab' : n)).classList.toggle('on', n === v));
   $$('nav.tabs a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (v === 'bankroll') { drawBank(); loadResearch(); }
-  if (v === 'research') loadResearch();
+  if (v === 'research' || v === 'v1') loadResearch();
+  if (v === 'v2') loadV2();
 }
 window.addEventListener('hashchange', route);
 { const p = ts(DATA.pulled), nx = new Date(); nx.setUTCSeconds(0, 0);
@@ -475,7 +476,7 @@ function drawCal() {
     return `<tr data-i="${i}" class="${i === hv ? 'hl' : ''}"><td>${Math.round(b.lo * 100)}–${Math.round(b.hi * 100)}%</td><td>${b.n.toLocaleString()}</td><td>${(b.expected * 100).toFixed(1)}%</td><td>${(b.won * 100).toFixed(1)}%</td><td class="${Math.abs(gap) >= 1.5 ? (gap > 0 ? 'pos' : 'neg') : ''}">${gap >= 0 ? '+' : '−'}${Math.abs(gap).toFixed(1)} pts</td></tr>`; }).join('')}</tbody>`;
 }
 $('#rs-method').addEventListener('change', drawCal);
-window.addEventListener('resize', () => { drawCal(); drawWeek(); drawGap(); drawBT(); });
+window.addEventListener('resize', () => { drawCal(); drawWeek(); drawGap(); drawBT(); drawV2(); });
 // hovering a calibration table row lights up the chart point
 $('#rs-caltbl').addEventListener('pointerover', ev => { const tr = ev.target.closest('tr[data-i]'); if (!tr) return; HOV['rs-cal'] = +tr.dataset.i; drawCal(); showTip('rs-cal', +tr.dataset.i); });
 $('#rs-caltbl').addEventListener('pointerleave', () => { HOV['rs-cal'] = null; drawCal(); hideTip('rs-cal'); });
@@ -568,6 +569,121 @@ $$('.lgb[data-s]').forEach(b => b.addEventListener('click', () => {
   drawWeek(); drawGap();
 }));
 
+
+
+// ---- model V2 tab: training seasons (data/v2-training.json, built by the research repo) + live log ----
+var V2T = null, V2L = null, V2_LOADING = false, V2HIDE = {};
+const V2S = [['v2', '--warn'], ['blend', '--good'], ['market', '--pen']];
+const FEAT_NAME = { elo: 'Elo rating gap', eff: 'adjusted efficiency margin', home: 'home court', conf: 'conference game', efg: 'effective FG% gap', tov: 'turnover rate gap',
+  oreb: 'offensive rebound gap', ftr: 'free-throw rate gap', form: 'recent form', rest: 'rest days', b2b: 'back-to-back', travel: 'travel distance', missing: 'minutes missing', rec: 'record', early: 'early season × Elo' };
+function loadV2() {
+  if (V2T && V2L) { renderV2(); return; }
+  if (V2_LOADING) return; V2_LOADING = true;
+  const j = f => fetch(f, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+  Promise.all([j('data/v2-training.json'), RS ? Promise.resolve(RS) : j('data/research-summary.json')]).then(([t, d]) => {
+    V2_LOADING = false; V2T = t; V2L = d && d.v2_live || { logged: 0, scored: 0, pilot: { n: 0 }, test: { n: 0 }, path: [], recent: [] }; renderV2(); });
+}
+const dlt = g => g ? { d: -g.diff, lo: -g.hi, hi: -g.lo } : null;   // shown as blend − market (negative = blend better), like V1
+const sg = (v, k = 4) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(k);
+const dcls = x => x && x.hi < 0 ? 'pos' : x && x.lo > 0 ? 'neg' : 'muted';
+function renderV2() {
+  if (!V2T) { $('#v2-tiles').innerHTML = '<div class="panel muted">V2 data not available.</div>'; return; }
+  const T = V2T.pooled, L = V2L, f3 = x => x == null ? '—' : x.toFixed(3), d = dlt(T.gain);
+  const tile = (l, v, s, c = '') => `<div class="tile"><span>${l}</span><b class="${c}">${v}</b><div class="small muted">${s}</div></div>`;
+  $('#v2-tiles').innerHTML = tile('Training games', T.n.toLocaleString(), '2023–24 + 2024–25 · out of sample')
+    + tile('Brier · market', f3(T.market), 'closing line, Shin', 'pos')
+    + tile('Brier · V2', f3(T.v2), 'public data only')
+    + tile('Brier · blend', f3(T.blend), Math.round(V2T.model.blend_market_weight * 100) + '/' + Math.round((1 - V2T.model.blend_market_weight) * 100) + ' log-odds')
+    + tile('Δ blend − market', sg(d.d), '95% CI [' + sg(d.lo) + ', ' + sg(d.hi) + ']', dcls(d))
+    + tile('Live', (L.logged || 0).toLocaleString(), (L.scored || 0).toLocaleString() + ' scored · test from Feb 15');
+  $('#v2-seasons').innerHTML = `<thead><tr><th>Season</th><th>n</th><th>Mkt</th><th>V2</th><th>Blend</th><th>Δ ±95%</th></tr></thead><tbody>${V2T.seasons.map(x => { const e = dlt(x.gain);
+    return `<tr><td class="txt nw">${x.label}</td><td>${x.n.toLocaleString()}</td><td>${f3(x.market)}</td><td>${f3(x.v2)}</td><td>${f3(x.blend)}</td><td class="${dcls(e)}">${sg(e.d)}<div class="small muted">±${((e.hi - e.lo) / 2).toFixed(4)}</div></td></tr>`; }).join('')}
+    <tr><td class="txt muted nw">2025–26</td><td class="txt muted" colspan="5">holdout · one look, after the freeze</td></tr></tbody>`;
+  $('#v2-method').textContent = 'Each season is scored by a model and blend weight fit only on the other one: 2023–24 by a fit on 2024–25, and the reverse.';
+  const row = (label, x, note) => { if (!x || !x.n) return `<tr><td class="txt">${label}</td><td>0</td><td colspan="4" class="txt muted">${note}</td></tr>`; const e = dlt(x.gain);
+    return `<tr><td class="txt">${label}</td><td>${x.n.toLocaleString()}</td><td>${f3(x.market)}</td><td>${f3(x.v2)}</td><td>${f3(x.blend)}</td><td class="${dcls(e)}">${x.n > 1 ? sg(e.d) + ' ±' + ((e.hi - e.lo) / 2).toFixed(4) : '—'}</td></tr>`; };
+  const days = Math.ceil((Date.parse('2027-02-15T05:00Z') - Date.now()) / 864e5);
+  $('#v2-tests').innerHTML = `<thead><tr><th>Test</th><th>n</th><th>Mkt</th><th>V2</th><th>Blend</th><th>Δ ±95%</th></tr></thead><tbody>`
+    + row('Pilot · Dec 20 – Feb 14', L.pilot, 'first games score after tonight') + row('Test B · live from Feb 15', L.test, days > 0 ? 'starts in ' + days + ' days' : 'waiting for results')
+    + `<tr><td class="txt">Test A · 2025–26 holdout</td><td>—</td><td colspan="4" class="txt muted">not scored yet · one look, after the freeze</td></tr></tbody>`;
+  $('#v2-pathn').textContent = L.scored ? L.scored + ' games' : '';
+  $('#v2-gap').innerHTML = `<thead><tr><th>Gap</th><th>n</th><th>Mkt</th><th>V2</th><th>Blend</th></tr></thead><tbody>${V2T.by_gap.map(b => { const best = Math.min(b.market, b.v2, b.blend), c = v => v === best ? 'pos' : '';
+    return `<tr><td>${Math.round(b.lo * 100)}${b.hi ? '–' + Math.round(b.hi * 100) : '+'} pts</td><td>${b.n.toLocaleString()}</td><td class="${c(b.market)}">${f3(b.market)}</td><td class="${c(b.v2)}">${f3(b.v2)}</td><td class="${c(b.blend)}">${f3(b.blend)}</td></tr>`; }).join('')}</tbody>`;
+  const SP = V2T.spread, pc = x => (x * 100).toFixed(1) + '%';
+  $('#v2-spread').innerHTML = `<thead><tr><th>V2 vs spread</th><th>Bets</th><th>Win rate</th><th>95% CI</th></tr></thead><tbody>${SP.thresholds.map(t =>
+    `<tr><td class="txt">${t.th ? 'disagree ≥ ' + t.th + ' pts' : 'every game'}</td><td>${t.n.toLocaleString()}</td><td class="${t.rate > SP.break_even ? 'pos' : ''}">${pc(t.rate)}</td><td class="muted">${pc(t.lo)}–${pc(t.hi)}</td></tr>`).join('')}
+    <tr><td class="txt muted">margin error (RMSE)</td><td colspan="3" class="txt muted">V2 ${SP.rmse_v2} pts · closing spread ${SP.rmse_spread} pts</td></tr></tbody>`;
+  $('#v2-money').innerHTML = `<thead><tr><th>Strategy</th><th>Bets</th><th>Profit</th><th>ROI ±95%</th></tr></thead><tbody>${V2T.money.map(m =>
+    `<tr><td class="txt">${m.label} <span class="muted small">edge ≥ 2 pts</span></td><td>${m.bets.toLocaleString()}</td><td class="${m.profit >= 0 ? 'pos' : 'neg'}">${m.profit >= 0 ? '+' : '−'}$${Math.abs(m.profit).toFixed(0)}</td><td>${sg(m.roi * 100, 1)}% ±${(m.half * 100).toFixed(1)}%</td></tr>`).join('')}</tbody>`;
+  const M = V2T.model, mx = Math.max(...M.weights.map(w => Math.abs(w.w)));
+  $('#v2-frozen').textContent = 'frozen ' + M.frozen_on + ' · n=' + M.games.toLocaleString();
+  $('#v2-weights').innerHTML = `<thead><tr><th>Input</th><th>Weight</th><th></th></tr></thead><tbody>${M.weights.slice().sort((a, b) => Math.abs(b.w) - Math.abs(a.w)).map(w =>
+    `<tr><td class="txt">${FEAT_NAME[w.feature] || w.feature}</td><td>${sg(w.w, 3)}</td><td class="txt" style="width:40%"><i class="wbar${w.w < 0 ? ' neg' : ''}" style="width:${Math.max(2, Math.abs(w.w) / mx * 100)}%"></i></td></tr>`).join('')}
+    <tr><td class="txt muted" colspan="3">Elo K = ${M.elo.K}, home ${M.elo.home}, ${M.elo.carry * 100}% carried over · blend ${M.blend_market_weight} market</td></tr></tbody>`;
+  const p0 = x => x == null ? '<span class="muted">—</span>' : Math.round(x * 100) + '%';
+  $('#v2-recent').innerHTML = L.recent && L.recent.length ? `<thead><tr><th>Date</th><th>Game</th><th>Final</th><th>Mkt</th><th>V2</th><th>Blend</th><th>Closer</th></tr></thead><tbody>${L.recent.map(g => {
+    const em = Math.abs(g.market - g.home_win), eb = Math.abs(g.blend - g.home_win);
+    return `<tr><td>${new Date(ts(g.t)).toLocaleDateString([], { month: 'short', day: 'numeric' })}</td><td class="txt">${esc(g.away)} at ${esc(g.home)}</td><td>${esc(g.score)}</td><td>${p0(g.market)}</td><td>${p0(g.v2)}</td><td>${p0(g.blend)}</td><td class="${eb < em ? 'pos' : 'muted'}">${eb < em ? 'blend' : eb > em ? 'mkt' : 'tie'}</td></tr>`; }).join('')}</tbody>`
+    : '<tbody><tr><td class="txt muted">V2 forecasts are being logged before every game. Results appear here once the first ones finish.</td></tr></tbody>';
+  $('#v2-built').textContent = 'Training numbers built ' + new Date(ts(V2T.built_utc)).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + ' from the research repo (analysis/v2-site.js). Live numbers update with every refresh.';
+  drawV2();
+}
+function drawV2() { if (!V2T) return; drawV2Week(); drawV2Cal(); drawV2Path(); }
+function drawV2Week() {
+  const D = V2T.weekly, hv = HOV['v2-week'];
+  const F = frame('#v2-week', 0.06, 0.29, [0.10, 0.15, 0.20, 0.25], v => v.toFixed(2)); if (!F) return;
+  const { x, W, H, m, Y } = F, X = i => m.l + (W - m.l - m.r) * (D.length > 1 ? i / (D.length - 1) : 0.5);
+  let start = 0; D.forEach((w, i) => { if (i === D.length - 1 || D[i + 1].season !== w.season) {
+    if (start > 0) { x.strokeStyle = css('--rule'); x.setLineDash([2, 3]); x.beginPath(); x.moveTo(X(start) - 3, m.t); x.lineTo(X(start) - 3, H - m.b); x.stroke(); x.setLineDash([]); }
+    x.fillStyle = css('--muted'); x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText(w.season, (X(start) + X(i)) / 2, H - m.b + 8); start = i + 1; } });
+  x.setLineDash([4, 4]); x.strokeStyle = css('--muted'); x.beginPath(); x.moveTo(m.l, Y(0.25)); x.lineTo(W - m.r, Y(0.25)); x.stroke(); x.setLineDash([]);
+  x.fillStyle = css('--muted'); x.textAlign = 'right'; x.textBaseline = 'bottom'; x.fillText('coin flip', W - m.r, Y(0.25) - 2);
+  if (hv != null && D[hv]) { x.strokeStyle = css('--muted'); x.setLineDash([2, 3]); x.beginPath(); x.moveTo(X(hv), m.t); x.lineTo(X(hv), H - m.b); x.stroke(); x.setLineDash([]); }
+  V2S.forEach(([k, v]) => { if (V2HIDE[k]) return; const col = css(v); x.strokeStyle = col; x.lineWidth = 1.8; x.lineJoin = 'round'; x.beginPath();
+    D.forEach((w, i) => { const brk = i > 0 && D[i - 1].season !== w.season; x[i === 0 || brk ? 'moveTo' : 'lineTo'](X(i), Y(w[k])); }); x.stroke();
+    D.forEach((w, i) => { x.fillStyle = col; x.beginPath(); x.arc(X(i), Y(w[k]), i === hv ? 4.5 : 2, 0, 7); x.fill(); }); });
+  GEO['v2-week'] = { hit: mx => Math.max(0, Math.min(D.length - 1, Math.round((mx - m.l) / ((W - m.l - m.r) / Math.max(1, D.length - 1))))),
+    tip: i => { const w = D[i], on = V2S.filter(([k]) => !V2HIDE[k]), yv = Math.min(...on.map(([k]) => Y(w[k])));
+      return { x: X(i), y: isFinite(yv) ? yv : m.t, html: `<b>Week of ${new Date(w.week + 'T12:00Z').toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}</b><span>games</span>${w.n}`
+        + on.slice().reverse().map(([k, v]) => `<span><i class="sw" style="background:var(${v})"></i>${k === 'v2' ? 'V2' : k}</span>${f4(w[k])}`).join('') }; } };
+}
+function drawV2Cal() {
+  const C = V2T.calibration, hv = HOV['v2-cal'];
+  const F = frame('#v2-cal', 0.5, 1, [0.5, 0.6, 0.7, 0.8, 0.9, 1], v => Math.round(v * 100) + '%', 46); if (!F) return;
+  const { x, W, H, m, Y } = F, X = p => m.l + (W - m.l - m.r) * (p - 0.5) / 0.5;
+  [0.5, 0.6, 0.7, 0.8, 0.9, 1].forEach(v => { x.fillStyle = css('--muted'); x.textAlign = v === 1 ? 'right' : 'center'; x.textBaseline = 'top'; x.fillText(Math.round(v * 100) + '%', X(v), H - m.b + 8); });
+  x.setLineDash([4, 4]); x.strokeStyle = css('--muted'); x.beginPath(); x.moveTo(X(0.5), Y(0.5)); x.lineTo(X(1), Y(1)); x.stroke(); x.setLineDash([]);
+  const bins = C.market.length;
+  if (hv != null) { const b = C.market[hv]; x.fillStyle = css('--pen-soft'); x.fillRect(X(b.lo), m.t, X(b.hi) - X(b.lo), H - m.t - m.b); }
+  V2S.forEach(([k, v]) => { if (V2HIDE[k]) return; const B = C[k], col = css(v); x.strokeStyle = col; x.lineWidth = 2; x.beginPath(); B.forEach((b, i) => x[i ? 'lineTo' : 'moveTo'](X(b.expected), Y(b.won))); x.stroke();
+    B.forEach(b => { x.fillStyle = col; x.beginPath(); x.arc(X(b.expected), Y(b.won), 3.5, 0, 7); x.fill(); }); });
+  x.fillStyle = css('--muted'); x.textAlign = 'right'; x.textBaseline = 'bottom'; x.fillText('forecast favorite →', W - m.r, H - m.b - 4); x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText('↑ favorite won', m.l + 6, m.t);
+  GEO['v2-cal'] = { hit: mx => { for (let i = 0; i < bins; i++) { const b = C.market[i]; if (mx >= X(b.lo) && mx < X(b.hi)) return i; } return null; },
+    tip: i => { const b = C.market[i], on = V2S.filter(([k]) => !V2HIDE[k]);
+      return { x: X((b.lo + b.hi) / 2), y: m.t + 20, html: `<b>${Math.round(b.lo * 100)}–${Math.round(b.hi * 100)}% favorites</b>` + on.slice().reverse().map(([k, v]) => { const c = C[k][i]; if (!c) return '';
+        return `<span><i class="sw" style="background:var(${v})"></i>${k === 'v2' ? 'V2' : k}</span>${(c.expected * 100).toFixed(1)}% → ${(c.won * 100).toFixed(1)}% <em class="muted">n=${c.n.toLocaleString()}</em>`; }).join('') }; } };
+}
+function drawV2Path() {
+  const P = V2L.path || [], hv = HOV['v2-path'];
+  if (P.length < 2) { const F = frame('#v2-path', -0.1, 0.1, [], v => v); if (!F) return; const { x, W, H } = F;
+    x.fillStyle = css('--muted'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '12px ' + css('--mono'); x.fillText('first live results after tonight’s games', W / 2, H / 2); GEO['v2-path'] = null; return; }
+  const ys = P.map(p => p[1]), lo = Math.min(0, ...ys), hi = Math.max(0, ...ys), pad = Math.max(0.05, (hi - lo) * 0.15), a = lo - pad, b = hi + pad;
+  const step = (b - a) / 4, F = frame('#v2-path', a, b, [0, 1, 2, 3, 4].map(i => a + step * i), v => sg(v, 2)); if (!F) return;
+  const { x, W, H, m, Y } = F, X = i => m.l + (W - m.l - m.r) * i / (P.length - 1);
+  x.strokeStyle = css('--muted'); x.beginPath(); x.moveTo(m.l, Y(0)); x.lineTo(W - m.r, Y(0)); x.stroke();
+  const fb = P.findIndex(p => p[0] >= '2027-02-15'); if (fb > 0) { x.strokeStyle = css('--rule'); x.setLineDash([2, 3]); x.beginPath(); x.moveTo(X(fb), m.t); x.lineTo(X(fb), H - m.b); x.stroke(); x.setLineDash([]);
+    x.fillStyle = css('--muted'); x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText('Test B →', X(fb) + 4, m.t); }
+  x.strokeStyle = css('--good'); x.lineWidth = 2; x.beginPath(); P.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](X(i), Y(p[1]))); x.stroke();
+  x.fillStyle = css('--muted'); x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText('↑ blend ahead', m.l + 6, m.t); x.textBaseline = 'bottom'; x.fillText('↓ market ahead', m.l + 6, H - m.b - 2);
+  [0, P.length - 1].forEach(i => { x.fillStyle = css('--muted'); x.textAlign = i ? 'right' : 'left'; x.textBaseline = 'top'; x.fillText(new Date(P[i][0] + 'T12:00Z').toLocaleDateString([], { month: 'short', day: 'numeric' }), X(i), H - m.b + 8); });
+  if (hv != null && P[hv]) { x.fillStyle = css('--good'); x.beginPath(); x.arc(X(hv), Y(P[hv][1]), 4.5, 0, 7); x.fill(); }
+  GEO['v2-path'] = { hit: mx => Math.max(0, Math.min(P.length - 1, Math.round((mx - m.l) / ((W - m.l - m.r) / (P.length - 1))))),
+    tip: i => ({ x: X(i), y: Y(P[i][1]), html: `<b>Game ${i + 1}</b><span>date</span>${P[i][0]}<span>running gain</span>${sg(P[i][1], 4)}` }) };
+}
+interactive('v2-week', () => drawV2Week()); interactive('v2-cal', () => drawV2Cal()); interactive('v2-path', () => drawV2Path());
+$$('.lgb[data-v]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.v; V2HIDE[k] = !V2HIDE[k];
+  if (V2S.every(([s]) => V2HIDE[s])) V2HIDE[k] = false;
+  $$('.lgb[data-v="' + k + '"]').forEach(x => x.setAttribute('aria-pressed', String(!V2HIDE[k]))); drawV2Week(); drawV2Cal(); }));
 
 // ---- bankroll backtest (research-summary.json -> backtest) ----
 var BHIDE = {};
