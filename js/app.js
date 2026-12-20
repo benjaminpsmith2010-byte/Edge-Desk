@@ -411,7 +411,7 @@ function renderResearch() {
     + tile('Brier · model V1', f3(T.model), 'skill ' + (mskill * 100).toFixed(1) + '% vs coin flip')
     + tile('Brier · blend', f3(T.blend), Math.round(Core.DEFAULT_MARKET_WEIGHT * 100) + '/' + Math.round((1 - Core.DEFAULT_MARKET_WEIGHT) * 100) + ' log-odds')
     + tile('Δ blend − market', (dB >= 0 ? '+' : '−') + Math.abs(dB).toFixed(4), T.blend_vs_market ? '95% CI ' + ci(T.blend_vs_market, true) : '', dB >= 0 ? 'neg' : 'pos')
-    + tile('Live log', d.live_logged.toLocaleString(), 'pending pre-game forecasts');
+    + tile('Live log', d.live_logged.toLocaleString(), d.v2_live && d.v2_live.logged ? 'V2 live · ' + d.v2_live.logged.toLocaleString() + ' forecasts' : 'pre-game forecasts');
   $('#rs-spec').innerHTML = [['Source', 'ESPN scoreboard + odds API'], ['Market', 'closing moneyline'], ['De-vig', 'Shin (1993)'], ['Model', 'record, k=10, h=0.40'], ['Blend', 'w = ' + Core.DEFAULT_MARKET_WEIGHT + ', log-odds'], ['Metric', 'Brier score']]
     .map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
   $('#rs-ncount').textContent = d.tonight.length + ' pending';
@@ -421,8 +421,8 @@ function renderResearch() {
     return `<tr><td class="txt">${esc(s.label)}</td><td>${q.final.toLocaleString()}</td><td>${q.no_line.toLocaleString()}</td><td>${(q.bad_odds + q.not_a_book).toLocaleString()}</td><td>${q.usable.toLocaleString()}</td><td>${(q.usable / q.final * 100).toFixed(0)}%</td><td class="txt">${q.books[0] ? esc(q.books[0].book) + ' ' + Math.round(q.books[0].n / q.usable * 100) + '%' : '—'}</td></tr>`; }).join('')}</tbody>`;
   const p0 = x => x == null ? '<span class="muted">—</span>' : Math.round(x * 100) + '%';
   const when = t => new Date(ts(t)).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
-  $('#rs-tonight').innerHTML = d.tonight.length ? `<thead><tr><th>Tipoff</th><th>Game</th><th>Mkt</th><th>ESPN</th><th>V1</th><th>Blend</th></tr></thead><tbody>${d.tonight.map(g =>
-    `<tr><td>${when(g.t)}</td><td class="txt">${esc(g.away)} at ${esc(g.home)}</td><td>${g.market == null ? '<span class="muted">—</span>' : p0(g.market)}</td><td>${p0(g.espn)}</td><td>${p0(g.model)}</td><td>${p0(g.blend)}</td></tr>`).join('')}</tbody>`
+  $('#rs-tonight').innerHTML = d.tonight.length ? `<thead><tr><th>Tipoff</th><th>Game</th><th>Mkt</th><th>ESPN</th><th>V1</th><th>V2</th><th>Blend</th></tr></thead><tbody>${d.tonight.map(g =>
+    `<tr><td>${when(g.t)}</td><td class="txt">${esc(g.away)} at ${esc(g.home)}</td><td>${g.market == null ? '<span class="muted">—</span>' : p0(g.market)}</td><td>${p0(g.espn)}</td><td>${p0(g.model)}</td><td>${p0(g.v2)}</td><td>${p0(g.v2 != null ? g.v2blend : g.blend)}</td></tr>`).join('')}</tbody>`
     : '<tbody><tr><td class="txt muted">No upcoming games logged right now.</td></tr></tbody>';
   $('#rs-latest').innerHTML = `<thead><tr><th>Date</th><th>Game</th><th>Final</th><th>Mkt</th><th>V1</th><th>Closer</th></tr></thead><tbody>${d.latest.map(g => {
     const em = Math.abs(g.market - g.home_win), ed = Math.abs(g.model - g.home_win);

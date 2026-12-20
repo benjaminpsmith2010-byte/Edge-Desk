@@ -2,6 +2,8 @@
 // for every finished game in a season file, so richer models can be built from public data.
 // run: node scripts/boxscores.js <season name>   e.g. ncaam-2025 (reads data/history/ncaam-2025.json)
 //      node scripts/boxscores.js backfill          (this season, reads data/backfill.json)
+//      node scripts/boxscores.js current           (this season, backfill + finished live games;
+//                                                   only fetches games not collected yet. runs with each refresh)
 // writes data/history/box-<name>.csv and data/history/players-<name>.csv
 
 const fs = require('fs');
@@ -10,10 +12,19 @@ const E = require('./espn');
 
 const P = 'basketball/mens-college-basketball';
 const name = process.argv[2];
-const src = name === 'backfill' ? path.join(__dirname, '..', 'data', 'backfill.json') : path.join(__dirname, '..', 'data', 'history', name + '.json');
-const games = JSON.parse(fs.readFileSync(src, 'utf8')).filter(g => g.home_win != null);
-const outBox = path.join(__dirname, '..', 'data', 'history', 'box-' + (name === 'backfill' ? 'ncaam-2027' : name) + '.csv');
+const D = path.join(__dirname, '..', 'data'), rd = f => JSON.parse(fs.readFileSync(f, 'utf8'));
+const cur = name === 'backfill' || name === 'current';
+let games = name === 'current'
+  ? rd(path.join(D, 'backfill.json')).concat(rd(path.join(D, 'forecast-log.json'))).filter(g => g.league === 'ncaam' && g.season === 2027)
+  : rd(name === 'backfill' ? path.join(D, 'backfill.json') : path.join(D, 'history', name + '.json'));
+games = games.filter(g => g.home_win != null);
+const outBox = path.join(D, 'history', 'box-' + (cur ? 'ncaam-2027' : name) + '.csv');
 const outPl = outBox.replace('box-', 'players-');
+// incremental: keep what's already collected, fetch only the rest
+const oldBox = name === 'current' && fs.existsSync(outBox) ? fs.readFileSync(outBox, 'utf8').trim().split('\n').slice(1) : [];
+const oldPl = name === 'current' && fs.existsSync(outPl) ? fs.readFileSync(outPl, 'utf8').trim().split('\n').slice(1) : [];
+const have = new Set(oldBox.map(l => l.split(',')[0]));
+if (name === 'current') { const seen = new Set(); games = games.filter(g => !have.has(String(g.game_id)) && !seen.has(String(g.game_id)) && seen.add(String(g.game_id))); }
 
 const STAT = { fg: 'fieldGoalsMade-fieldGoalsAttempted', fg3: 'threePointFieldGoalsMade-threePointFieldGoalsAttempted', ft: 'freeThrowsMade-freeThrowsAttempted',
   oreb: 'offensiveRebounds', dreb: 'defensiveRebounds', ast: 'assists', stl: 'steals', blk: 'blocks', tov: 'totalTurnovers', pf: 'fouls' };
@@ -49,7 +60,9 @@ const csv = v => v == null || Number.isNaN(v) ? '' : /[",\n]/.test(String(v)) ? 
     if (++done % 500 === 0) console.log(done + ' / ' + games.length);
   });
   box.sort((a, b) => a.tipoff_utc.localeCompare(b.tipoff_utc));
-  fs.writeFileSync(outBox, COLS.join(',') + '\n' + box.map(r => COLS.map(c => csv(r[c])).join(',')).join('\n') + '\n');
-  fs.writeFileSync(outPl, 'game_id,team_id,athlete_id,starter,dnp,min,pts\n' + players.join('\n') + '\n');
+  const lines = oldBox.concat(box.map(r => COLS.map(c => csv(r[c])).join(','))), tip = l => (l.match(/\d{4}-\d\d-\d\dT\d\d:\d\dZ/) || [''])[0];
+  lines.sort((a, b) => tip(a).localeCompare(tip(b)));
+  fs.writeFileSync(outBox, COLS.join(',') + '\n' + lines.join('\n') + '\n');
+  fs.writeFileSync(outPl, 'game_id,team_id,athlete_id,starter,dnp,min,pts\n' + oldPl.concat(players).join('\n') + '\n');
   console.log(`wrote ${box.length} games (${fail} failed) and ${players.length} player lines -> ${path.basename(outBox)}`);
 })();

@@ -84,7 +84,7 @@
         <p class="q">Does publicly available information add predictive power beyond the closing betting line in NCAA men’s basketball?</p>
         <p>If a model built from public information knows something the market doesn’t, blending it into the market price should make the forecast more accurate. If the market already knows everything the model knows, the blend will do no better, or worse. I’m attacking it from three angles:</p>
         <ol class="rqs">
-          <li><b>RQ1 · Public information.</b> Does a model built on public data (records in V1; margins, schedule strength and rest in V2) improve on the closing line?</li>
+          <li><b>RQ1 · Public information.</b> Does a model built on public data (records in V1; ratings, box-score stats, rest, travel and injuries in V2) improve on the closing line?</li>
           <li><b>RQ2 · The favorite–longshot bias.</b> Earlier studies found that heavy college basketball favorites win more often than the odds imply. Does that bias survive when the sportsbook’s margin is removed with a better method?</li>
           <li><b>RQ3 · What the market learns.</b> How much more accurate is the closing line than the opening line, and can a model beat the opening line even when it can’t beat the close?</li>
         </ol>
@@ -97,14 +97,14 @@
           <li><b>Data.</b> Every Division I game: scores, team records and moneyline odds from ESPN’s public feeds, collected automatically four times a day. Past seasons (2023–24 to 2025–26) are rebuilt the same way, using only information available before each game.</li>
           <li><b>Three forecasts per game, saved before tipoff.</b> The market’s win probability (the moneyline with the sportsbook’s margin removed), my model’s on its own, and a 70/30 blend of the two. Each one is timestamped and frozen when the game starts.</li>
           <li><b>Removing the margin.</b> The two sides of a moneyline add up to more than 100%. I remove the extra with the Shin method and check every result with the power and proportional methods too.</li>
-          <li><b>The models.</b> V1 uses only each team’s record, pulled toward .500 with ten imaginary games, turned into a strength rating, plus a home-court adjustment. V2 adds more public information: scoring margins, strength of schedule and rest.</li>
+          <li><b>The models.</b> V1 uses only each team’s record, pulled toward .500 with ten imaginary games, turned into a strength rating, plus a home-court adjustment. V2 adds everything public I could build: an Elo rating, opponent-adjusted offense and defense, the four factors, recent form, rest, travel distance, and minutes missing from the last game.</li>
           <li><b>Scoring.</b> Brier score (the average squared error between forecast and result) for all three forecasts on the same games, with a paired test for whether the difference is real. I also check calibration: whether a team the market makes a 90% favorite actually wins about 90% of the time.</li>
-          <li><b>An honest test.</b> V2 is built only on 2023–24 and 2024–25, checked once on 2025–26, then frozen and pre-registered on Feb 14, 2027. The rest of this season is the final out-of-sample test.</li>
+          <li><b>An honest test.</b> V2 was built only on 2023–24 and 2024–25 and frozen on Dec 20, 2026. It gets two tests, both written down in advance: one look at the untouched 2025–26 season, and every game from Feb 15, 2027 to the end of this season, forecast before tipoff.</li>
         </ol>
 
         <h3>Where it stands</h3>
         <ul class="now">
-          <li><b>RQ1:</b> over 17,120 games the closing line beats V1 in every season, and blending V1 in makes the market slightly worse. V2 is next.</li>
+          <li><b>RQ1:</b> over 17,120 games the closing line beats V1 in every season, and blending V1 in makes the market slightly worse. V2 is frozen and logging live; on the training seasons, blending it in helps by a margin too small to be sure of.</li>
           <li><b>RQ2:</b> with the simple proportional method, 90%+ favorites win more than expected, as earlier studies found. With the Shin method most of the gap disappears, and with the power method it is gone.</li>
           <li><b>RQ3:</b> the closing line is more accurate than the opening line, and V1 doesn’t improve on either one.</li>
         </ul>
@@ -214,6 +214,8 @@
             <tr><td><a href="data/backfill.csv" download>backfill.csv</a></td><td class="muted">2026–27 to date · final games</td></tr>
             <tr><td><a href="data/forecast-log.csv" download>forecast-log.csv</a></td><td class="muted">pre-game forecasts · frozen at tipoff</td></tr>
             <tr><td><a href="data/snapshots.csv" download>snapshots.csv</a></td><td class="muted">every price snapshot</td></tr>
+            <tr><td><a href="data/v2-features.csv" download>v2-features.csv</a></td><td class="muted">V2 inputs per forecast</td></tr>
+            <tr><td><a href="data/model-v2.json" download>model-v2.json</a></td><td class="muted">frozen V2 weights</td></tr>
             <tr><td><a href="data/history/ncaam-2026.csv" download>ncaam-2026.csv</a></td><td class="muted">2025–26 season</td></tr>
             <tr><td><a href="data/history/ncaam-2025.csv" download>ncaam-2025.csv</a></td><td class="muted">2024–25 season</td></tr>
             <tr><td><a href="data/history/ncaam-2024.csv" download>ncaam-2024.csv</a></td><td class="muted">2023–24 season</td></tr>
@@ -237,6 +239,7 @@
           <li><span>2026-12-10</span>Excluded closing lines whose two sides sum to ≤100% (1,321 Betfair rows, 2023–24) and non-sportsbook sources.</li>
           <li><span>2026-12-10</span>Market probability switched to Shin everywhere; logged blends use the de-vigged price, ESPN’s predictor only when no price exists. Past seasons recomputed.</li>
           <li><span>2026-12-15</span>Refresh runs four times a day (6:17am, 11:47am, 4:17pm, 6:37pm ET) because GitHub was running scheduled jobs hours late.</li>
+          <li><span>2026-12-20</span>Model V2 frozen (Elo, adjusted efficiency, four factors, form, rest, travel, minutes missing; fit on 2023–24 and 2024–25). Blend 0.80 market. Logged live before every game from today, with each feature value saved; games from Feb 15, 2027 are the pre-registered test.</li>
         </ol>
       </div>
 

@@ -214,9 +214,12 @@ const out = {
   shin_z: zBySeason(),
   by_gap: byGap(),
   live_logged: live.length,
+  v2_live: (() => { const v = live.filter(r => r.p_v2_home != null), fin = v.filter(r => r.home_win != null && r.p_v2_blend_close_home != null);
+    return { frozen_on: (v[0] || {}).v2_version || null, logged: v.length, scored: fin.length,
+      test_b: fin.filter(r => r.tipoff_utc >= '2027-02-15').length }; })(),
   tonight: live.filter(r => r.home_win == null && r.status !== 'canceled' && r.status !== 'postponed')
     .sort((a, b) => a.tipoff_utc.localeCompare(b.tipoff_utc)).slice(0, 40)
-    .map(r => ({ t: r.tipoff_utc, away: r.away, home: r.home, market: r4(r.p_market_home), espn: r4(r.p_espn_home), model: r4(r.p_model_home), blend: r4(r.p_blend_home) })),
+    .map(r => ({ t: r.tipoff_utc, away: r.away, home: r.home, market: r4(r.p_market_home), espn: r4(r.p_espn_home), model: r4(r.p_model_home), blend: r4(r.p_blend_home), v2: r4(r.p_v2_home), v2blend: r4(r.p_v2_blend_home), margin: r.margin_v2_home })),
   latest: finished(current).sort((a, b) => b.tipoff_utc.localeCompare(a.tipoff_utc)).slice(0, 25)
     .map(r => ({ t: r.tipoff_utc, away: r.away, home: r.home, score: `${r.away_score}–${r.home_score}`, market: r4(closeP(r, 'shin')), model: r4(r.p_model_home), home_win: r.home_win })),
 };

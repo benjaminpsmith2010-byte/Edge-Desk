@@ -22,7 +22,7 @@ const P = {
 };
 
 const COLS = ['game_id', 'source', 'league', 'season', 'tipoff_utc', 'away', 'home', 'away_id', 'home_id',
-  'neutral', 'conf_game', 'status',
+  'neutral', 'conf_game', 'venue_id', 'status',
   // last pre-game snapshot
   'snapshot_utc', 'snapshots', 'book', 'away_ml', 'home_ml', 'home_spread', 'total',
   'away_record', 'home_record', 'p_market_home', 'p_espn_home', 'p_model_home', 'p_blend_home',
@@ -30,7 +30,9 @@ const COLS = ['game_id', 'source', 'league', 'season', 'tipoff_utc', 'away', 'ho
   'close_book', 'open_away_ml', 'open_home_ml', 'close_away_ml', 'close_home_ml', 'close_home_spread', 'close_total',
   'p_market_open_home', 'p_market_close_home', 'p_blend_close_home',
   // model settings used, and the result
-  'model_prior', 'model_home_edge', 'blend_market_weight', 'away_score', 'home_score', 'home_win'];
+  'model_prior', 'model_home_edge', 'blend_market_weight', 'away_score', 'home_score', 'home_win',
+  // model V2 (frozen dec 20, 2026; data/model-v2.json), filled by scripts/v2-live.js from feb 2027's test on
+  'v2_version', 'p_v2_home', 'margin_v2_home', 'p_v2_blend_home', 'p_v2_blend_close_home'];
 const SNAP_COLS = ['snapshot_utc', 'game_id', 'tipoff_utc', 'away', 'home', 'book', 'away_ml', 'home_ml',
   'home_spread', 'total', 'away_record', 'home_record', 'p_market_home', 'p_espn_home', 'p_model_home', 'p_blend_home'];
 
@@ -53,6 +55,13 @@ function model(rec, league, neutral) {
 }
 
 const ok = p => p != null && p > 0 && p < 1;
+// V2 blend weight comes from the frozen model file (0.80 market)
+let V2W = null;
+function v2Blend(m, p) {
+  if (V2W == null) { try { V2W = JSON.parse(fs.readFileSync(path.join(DIR, 'model-v2.json'), 'utf8')).blend_market_weight; } catch (e) { return null; } }
+  const c = x => Math.min(0.995, Math.max(0.005, x)), lg = x => Math.log(x / (1 - x));
+  return 1 / (1 + Math.exp(-(V2W * lg(c(m)) + (1 - V2W) * lg(c(p)))));
+}
 // blend = market weight w in log-odds. if one side is missing, use the other
 const blendOf = (mkt, mdl, w = Core.DEFAULT_MARKET_WEIGHT) =>
   ok(mkt) && ok(mdl) ? Core.blend(mkt, mdl, w) : ok(mkt) ? mkt : mdl;
@@ -82,6 +91,8 @@ function applyLines(r, lines) {
   r.p_market_close_home = r4(noVig(lines.close));
   // clean blend for the paper: closing market + my model only (no espn %)
   r.p_blend_close_home = r4(ok(r.p_market_close_home) && ok(r.p_model_home) ? Core.blend(r.p_market_close_home, r.p_model_home, Core.DEFAULT_MARKET_WEIGHT) : null);
+  // the pre-registered test: closing market blended with the last pre-game V2 forecast
+  r.p_v2_blend_close_home = r4(ok(r.p_market_close_home) && ok(r.p_v2_home) ? v2Blend(r.p_market_close_home, r.p_v2_home) : null);
   return r.p_market_close_home != null;
 }
 
@@ -103,7 +114,7 @@ function update(log, upcoming, now) {
     const row = Object.assign(old || blank(), {
       game_id: g.id, source: 'live', league: g.league, season: season(g.tipoff), tipoff_utc: g.tipoff,
       away: g.names[0], home: g.names[1], away_id: g.teamIds ? g.teamIds[0] : null, home_id: g.teamIds ? g.teamIds[1] : null,
-      neutral: !!g.neutral, conf_game: g.conf ?? null, status: 'scheduled',
+      neutral: !!g.neutral, conf_game: g.conf ?? null, venue_id: g.venue ?? null, status: 'scheduled',
       snapshot_utc: stamp(now), snapshots: (old ? old.snapshots || 1 : 0) + 1,
       book: g.book || null, away_ml: g.px ? g.px[0] : null, home_ml: g.px ? g.px[1] : null,
       home_spread: g.spread ?? null, total: g.total ?? null,
@@ -202,5 +213,5 @@ function appendSnaps(rows) {
   fs.appendFileSync(P.snaps, head + rows.map(r => SNAP_COLS.map(c => csvCell(r[c])).join(',')).join('\n') + '\n');
 }
 
-module.exports = { forecasts, noVig, model, applyLines, load, update, applyResults, pendingDates, etDate,
+module.exports = { v2Blend, forecasts, noVig, model, applyLines, load, update, applyResults, pendingDates, etDate,
   backfill, toCSV, save, appendSnaps, COLS, SNAP_COLS, P };

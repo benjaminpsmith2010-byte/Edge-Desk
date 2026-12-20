@@ -150,7 +150,7 @@ async function pull([key, espnPath, days, wantPred, qs], now, rec, books, resear
         const r = rec[key] || {};
         research.push({ id: String(ev.id), league: key, tipoff: t.toISOString().slice(0, 16) + 'Z', names: [nm(away), nm(home)],
           teamIds: [away.team && String(away.team.id), home.team && String(home.team.id)],
-          neutral: !!comp.neutralSite, conf: comp.conferenceCompetition ?? null, px: px.every(Boolean) ? px : null, espn: feed, spread, total,
+          neutral: !!comp.neutralSite, conf: comp.conferenceCompetition ?? null, venue: comp.venue && comp.venue.id ? String(comp.venue.id) : null, px: px.every(Boolean) ? px : null, espn: feed, spread, total,
           book: odds && odds.provider ? odds.provider.name : null,
           rec: [r[ab(away)] || record(away), r[ab(home)] || record(home)] });
       }

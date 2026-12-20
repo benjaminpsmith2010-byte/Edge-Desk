@@ -10,6 +10,7 @@ on:
   push:
     paths:
       - 'scripts/refresh.js'
+      - 'scripts/v2-live.js'
 
 permissions:
   contents: write
@@ -26,9 +27,14 @@ jobs:
         with:
           node-version: 20
       - run: node test/core.test.js
+      - run: node test/v2.test.js
       - run: node scripts/refresh.js
         env:
           DEBUG: ${{ github.event_name == 'push' && '1' || '' }}
+      - name: box scores for newly finished games (feeds V2)
+        run: node scripts/boxscores.js current
+        continue-on-error: true
+      - run: node scripts/v2-live.js
       - run: node scripts/score.js
       - run: node scripts/summary.js
       - name: commit new slate
