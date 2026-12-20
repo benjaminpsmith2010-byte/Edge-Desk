@@ -1,0 +1,35 @@
+name: box scores
+
+# one-off collection of team box scores, ESPN pre-game probabilities, venues and player minutes
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/boxscores.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  box:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        season: [ncaam-2024, ncaam-2025, ncaam-2026, backfill]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/boxscores.js ${{ matrix.season }}
+      - name: commit
+        run: |
+          git add data/history/box-*.csv data/history/players-*.csv
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git config user.name "edge-desk-bot"
+          git config user.email "edge-desk-bot@users.noreply.github.com"
+          git commit -m "box scores: ${{ matrix.season }}"
+          for i in 1 2 3 4 5; do git pull --rebase -X theirs && git push && exit 0; sleep $((RANDOM % 20 + 5)); done; exit 1
