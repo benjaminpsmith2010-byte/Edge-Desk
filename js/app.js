@@ -605,6 +605,7 @@ function renderV2() {
   const days = Math.ceil((Date.parse('2027-02-15T05:00Z') - Date.now()) / 864e5);
   $('#v2-tests').innerHTML = `<thead><tr><th>Test</th><th>n</th><th>Mkt</th><th>V2</th><th>Blend</th><th>Δ ±95%</th></tr></thead><tbody>`
     + row('Pilot · Dec 20 – Feb 14', L.pilot, 'first games score after tonight') + row('Test B · live from Feb 15', L.test, days > 0 ? 'starts in ' + days + ' days' : 'waiting for results')
+    + row('Test C · all of 2027–28', L.test_c, 'next season, V2 unchanged')
     + `<tr><td class="txt">Test A · 2025–26 holdout</td><td>—</td><td colspan="4" class="txt muted">not scored yet · one look, after the freeze</td></tr></tbody>`;
   $('#v2-pathn').textContent = L.scored ? L.scored + ' games' : '';
   $('#v2-gap').innerHTML = `<thead><tr><th>Gap</th><th>n</th><th>Mkt</th><th>V2</th><th>Blend</th></tr></thead><tbody>${V2T.by_gap.map(b => { const best = Math.min(b.market, b.v2, b.blend), c = v => v === best ? 'pos' : '';

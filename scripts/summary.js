@@ -21,7 +21,8 @@ const SEASONS = [
   ['2023–24', read('history/ncaam-2024.json')],
   ['2024–25', read('history/ncaam-2025.json')],
   ['2025–26', read('history/ncaam-2026.json')],
-  ['2026–27 (to date)', current],
+  ['2026–27' + (Date.now() < Date.parse('2027-04-15') ? ' (to date)' : ''), current.filter(r => (r.season ?? 2027) === 2027)],
+  ...(current.some(r => r.season === 2028) ? [['2027–28 (to date)', current.filter(r => r.season === 2028)]] : []),
 ];
 
 const METHODS = { proportional: Core.devigMultiplicative, shin: Core.devigShin, power: Core.devigPower };
@@ -223,10 +224,12 @@ const out = {
       const B = ps => ps.reduce((a, p, i) => a + (p - y[i]) ** 2, 0) / L.length, d = y.map((yi, i) => (m[i] - yi) ** 2 - (b[i] - yi) ** 2);
       const mu = d.reduce((a, x) => a + x, 0) / d.length, sd = d.length > 1 ? Math.sqrt(d.reduce((a, x) => a + (x - mu) ** 2, 0) / (d.length - 1)) : 0, h = 1.96 * sd / Math.sqrt(d.length);
       return { n: L.length, market: r4(B(m)), v2: r4(B(q)), blend: r4(B(b)), gain: { diff: Math.round(mu * 1e5) / 1e5, lo: Math.round((mu - h) * 1e5) / 1e5, hi: Math.round((mu + h) * 1e5) / 1e5 } }; };
-    const pilot = fin.filter(r => r.tipoff_utc < '2027-02-15'), test = fin.filter(r => r.tipoff_utc >= '2027-02-15');
+    // pilot before Feb 15, 2027 · Test B = Feb 15 to the end of the 2026-27 season · Test C = all of 2027-28
+    const pilot = fin.filter(r => r.tipoff_utc < '2027-02-15'), test = fin.filter(r => r.tipoff_utc >= '2027-02-15' && r.tipoff_utc < '2027-07-01'),
+      testC = fin.filter(r => r.tipoff_utc >= '2027-07-01' && r.tipoff_utc < '2028-07-01');
     let cum = 0; const path = fin.map(r => { cum += (r.p_market_close_home - r.home_win) ** 2 - (r.p_v2_blend_close_home - r.home_win) ** 2; return [r.tipoff_utc.slice(0, 10), Math.round(cum * 1e4) / 1e4]; });
     return { frozen_on: (v[0] || {}).v2_version || null, logged: v.length, scored: fin.length, test_b: test.length,
-      pilot: sc(pilot), test: sc(test), path,
+      pilot: sc(pilot), test: sc(test), test_c: sc(testC), path,
       recent: fin.slice(-25).reverse().map(r => ({ t: r.tipoff_utc, away: r.away, home: r.home, score: `${r.away_score}–${r.home_score}`, market: r.p_market_close_home, v2: r.p_v2_home, blend: r.p_v2_blend_close_home, margin: r.margin_v2_home, spread: r.close_home_spread, home_win: r.home_win })) };
   })(),
   tonight: live.filter(r => r.home_win == null && r.status !== 'canceled' && r.status !== 'postponed')

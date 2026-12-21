@@ -14,11 +14,12 @@ const P = 'basketball/mens-college-basketball';
 const name = process.argv[2];
 const D = path.join(__dirname, '..', 'data'), rd = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const cur = name === 'backfill' || name === 'current';
+const NOW = new Date(), SEASON = name === 'current' ? (NOW.getUTCMonth() >= 6 ? NOW.getUTCFullYear() + 1 : NOW.getUTCFullYear()) : 2027;
 let games = name === 'current'
-  ? rd(path.join(D, 'backfill.json')).concat(rd(path.join(D, 'forecast-log.json'))).filter(g => g.league === 'ncaam' && g.season === 2027)
+  ? rd(path.join(D, 'backfill.json')).concat(rd(path.join(D, 'forecast-log.json'))).filter(g => g.league === 'ncaam' && g.season === SEASON)
   : rd(name === 'backfill' ? path.join(D, 'backfill.json') : path.join(D, 'history', name + '.json'));
 games = games.filter(g => g.home_win != null);
-const outBox = path.join(D, 'history', 'box-' + (cur ? 'ncaam-2027' : name) + '.csv');
+const outBox = path.join(D, 'history', 'box-' + (cur ? 'ncaam-' + SEASON : name) + '.csv');
 const outPl = outBox.replace('box-', 'players-');
 // incremental: keep what's already collected, fetch only the rest
 const oldBox = name === 'current' && fs.existsSync(outBox) ? fs.readFileSync(outBox, 'utf8').trim().split('\n').slice(1) : [];

@@ -170,20 +170,24 @@ function attach(games, boxFile, plFile) {
 }
 const loadPast = name => attach(readCSV(`history/${name}.csv`).filter(ok), `history/box-${name}.csv`, `history/players-${name}.csv`);
 // this season = rebuilt games (backfill) + finished games from the live log, one row per game
-function thisSeason(log, back) {
+const seasonOf = d => d.getUTCMonth() >= 6 ? d.getUTCFullYear() + 1 : d.getUTCFullYear();   // 2026-27 -> 2027, like espn
+function thisSeason(log, back, season = 2027) {
   const m = new Map();
-  for (const r of back.concat(log)) if (r.league === 'ncaam' && ok(r) && r.season === 2027) m.set(String(r.game_id), r);
+  for (const r of back.concat(log)) if (r.league === 'ncaam' && ok(r) && r.season === season) m.set(String(r.game_id), r);
   return [...m.values()];
 }
 
 // V2 for upcoming games. upcoming rows: forecast-log rows (+ venue_id). now: Date.
 function live(upcoming, now, log, back) {
   const cut = day(now.toISOString().slice(0, 16) + 'Z');
-  const done = attach(thisSeason(log, back).filter(r => day(r.tipoff_utc) < cut), 'history/box-ncaam-2027.csv', 'history/players-ncaam-2027.csv');
+  // the season in progress, and the one before it for Elo / rating carryover. works for 2027-28 (Test C) with no changes
+  const S = seasonOf(now), files = y => [`history/box-ncaam-${y}.csv`, `history/players-ncaam-${y}.csv`];
+  const done = attach(thisSeason(log, back, S).filter(r => day(r.tipoff_utc) < cut), ...files(S));
+  const prev = S === 2027 ? loadPast('ncaam-2026') : attach(thisSeason(log, back, S - 1), ...files(S - 1));
   const games = upcoming.map(r => ({ game_id: String(r.game_id), home_id: r.home_id, away_id: r.away_id, tipoff_utc: r.tipoff_utc, neutral: !!r.neutral,
     box: { neutral: r.neutral ? 1 : 0, conf_game: r.conf_game ? 1 : 0, venue_id: r.venue_id ?? null }, players: [] }));
-  const out = walk([loadPast('ncaam-2026'), done], games).live;
+  const out = walk([prev, done], games).live;
   return { games_used: done.length, rows: out.map(o => ({ game_id: o.game_id, f: o.f, p: pV2(o.f), margin: marginV2(o.f), gamesMin: o.gamesMin })) };
 }
 
-module.exports = { walk, live, pV2, marginV2, blendV2, MODEL, readCSV, day, loadPast, attach, thisSeason };
+module.exports = { seasonOf, walk, live, pV2, marginV2, blendV2, MODEL, readCSV, day, loadPast, attach, thisSeason };
