@@ -572,7 +572,7 @@ $$('.lgb[data-s]').forEach(b => b.addEventListener('click', () => {
 
 
 // ---- model V2 tab: training seasons (data/v2-training.json, built by the research repo) + live log ----
-var V2T = null, V2L = null, V2_LOADING = false, V2HIDE = {};
+var V2T = null, V2L = null, V2D = null, V2_LOADING = false, V2HIDE = {};
 const V2S = [['v2', '--warn'], ['blend', '--good'], ['market', '--pen']];
 const FEAT_NAME = { elo: 'Elo rating gap', eff: 'adjusted efficiency margin', home: 'home court', conf: 'conference game', efg: 'effective FG% gap', tov: 'turnover rate gap',
   oreb: 'offensive rebound gap', ftr: 'free-throw rate gap', form: 'recent form', rest: 'rest days', b2b: 'back-to-back', travel: 'travel distance', missing: 'minutes missing', rec: 'record', early: 'early season × Elo' };
@@ -581,11 +581,32 @@ function loadV2() {
   if (V2_LOADING) return; V2_LOADING = true;
   const j = f => fetch(f, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
   Promise.all([j('data/v2-training.json'), RS ? Promise.resolve(RS) : j('data/research-summary.json')]).then(([t, d]) => {
-    V2_LOADING = false; V2T = t; V2L = d && d.v2_live || { logged: 0, scored: 0, pilot: { n: 0 }, test: { n: 0 }, path: [], recent: [] }; renderV2(); });
+    V2_LOADING = false; V2T = t; V2D = d; V2L = d && d.v2_live || { logged: 0, scored: 0, pilot: { n: 0 }, test: { n: 0 }, path: [], recent: [] }; renderV2(); });
 }
 const dlt = g => g ? { d: -g.diff, lo: -g.hi, hi: -g.lo } : null;   // shown as blend − market (negative = blend better), like V1
 const sg = (v, k = 4) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(k);
 const dcls = x => x && x.hi < 0 ? 'pos' : x && x.lo > 0 ? 'neg' : 'muted';
+function renderReady() {
+  const h = V2D && V2D.health, l = V2D && V2D.late_season_lines, M = V2D && V2D.line_moves;
+  if (h) {
+    const row = (k, v, ok) => `<tr><td class="txt">${k}</td><td class="${ok == null ? '' : ok ? 'pos' : 'neg'}">${v}</td></tr>`;
+    $('#v2-ready-s').textContent = h.problems.length ? h.problems.length + ' to fix' : 'all checks pass';
+    $('#v2-ready').innerHTML = '<tbody>' + row('V2 file unchanged since Dec 20', h.model_unchanged ? 'yes' : 'no', h.model_unchanged)
+      + row('Upcoming games with a V2 forecast', h.upcoming_v2 + ' of ' + h.upcoming, h.upcoming ? h.upcoming_v2 / h.upcoming >= 0.9 : null)
+      + row('Forecasts saved after tipoff', h.late_snapshots, !h.late_snapshots)
+      + row('Finished games waiting for a result', h.ungraded, !h.ungraded)
+      + row('Last update before tipoff, median, last 3 days', h.lead_hours == null ? '—' : h.lead_hours.toFixed(1) + ' h')
+      + row('Live games with a closing moneyline', h.scoreable.toLocaleString() + ' of ' + h.finished.toLocaleString())
+      + row('No line · non-Division I opponent', h.no_line_non_d1) + row('No line · spread of 20+', h.no_line_blowout) + row('No line · other', h.no_line_other, !h.no_line_other)
+      + (l ? row('Games with a line from Feb 15 on, last 3 seasons', (l.with_line / l.n * 100).toFixed(1) + '%') : '') + '</tbody>';
+  }
+  if (M) {
+    const c = x => x && x.n ? (x.gap >= 0 ? '+' : '−') + Math.abs(x.gap * 100).toFixed(1) + ' ±' + (x.half * 100).toFixed(1) : '—';
+    $('#v2-moves').innerHTML = `<thead><tr><th>Line moved toward</th><th>n</th><th>Through Dec 10</th><th>n</th><th>From Dec 22</th></tr></thead><tbody>${[['Either side', 'all'], ['The underdog', 'underdog'], ['The favorite', 'favorite']]
+      .map(([t, k]) => `<tr><td class="txt">${t}</td><td>${M.found[k].n.toLocaleString()}</td><td>${c(M.found[k])}</td><td>${M.forward[k].n.toLocaleString()}</td><td>${c(M.forward[k])}</td></tr>`).join('')}
+      <tr><td class="txt muted" colspan="5">Win rate minus closing chance, in points, ±95%</td></tr></tbody>`;
+  }
+}
 function renderV2() {
   if (!V2T) { $('#v2-tiles').innerHTML = '<div class="panel muted">V2 data not available.</div>'; return; }
   const T = V2T.pooled, L = V2L, f3 = x => x == null ? '—' : x.toFixed(3), d = dlt(T.gain);
@@ -603,6 +624,7 @@ function renderV2() {
   const row = (label, x, note) => { if (!x || !x.n) return `<tr><td class="txt">${label}</td><td>0</td><td colspan="4" class="txt muted">${note}</td></tr>`; const e = dlt(x.gain);
     return `<tr><td class="txt">${label}</td><td>${x.n.toLocaleString()}</td><td>${f3(x.market)}</td><td>${f3(x.v2)}</td><td>${f3(x.blend)}</td><td class="${dcls(e)}">${x.n > 1 ? sg(e.d) + ' ±' + ((e.hi - e.lo) / 2).toFixed(4) : '—'}</td></tr>`; };
   const days = Math.ceil((Date.parse('2027-02-15T05:00Z') - Date.now()) / 864e5);
+  renderReady();
   $('#v2-tests').innerHTML = `<thead><tr><th>Test</th><th>n</th><th>Mkt</th><th>V2</th><th>Blend</th><th>Δ ±95%</th></tr></thead><tbody>`
     + row('Pilot · Dec 20 – Feb 14', L.pilot, 'first games score after tonight') + row('Test B · live from Feb 15', L.test, days > 0 ? 'starts in ' + days + ' days' : 'waiting for results')
     + row('Test C · all of 2027–28', L.test_c, 'next season, V2 unchanged')

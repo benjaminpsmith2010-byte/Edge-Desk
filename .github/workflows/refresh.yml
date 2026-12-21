@@ -2,10 +2,10 @@ name: daily slate refresh
 
 on:
   schedule:
-    - cron: '17 11 * * *'   # 6:17 am eastern (11:17 utc), every day
-    - cron: '47 16 * * *'   # 11:47am ET
-    - cron: '17 21 * * *'   # 4:17 pm eastern
-    - cron: '37 23 * * *'   # 6:37 pm eastern, before most tipoffs
+    # github starts these 3 to 5 hours late (checked dec 10-21, 2026), so ask every hour:
+    # late or on time, a run then lands about hourly from late morning through the evening tipoffs
+    - cron: '23 10,12-23 * * *'
+    - cron: '23 0,1 * * *'
   workflow_dispatch:        # lets me run it by hand from the actions tab
   push:
     paths:
@@ -28,6 +28,7 @@ jobs:
           node-version: 20
       - run: node test/core.test.js
       - run: node test/v2.test.js
+      - run: node test/health.test.js
       - run: node scripts/refresh.js
         env:
           DEBUG: ${{ github.event_name == 'push' && '1' || '' }}
@@ -54,3 +55,17 @@ jobs:
           gh issue create --repo "$GITHUB_REPOSITORY" \
             --title "Data refresh failed $(date -u +%Y-%m-%d\ %H:%MZ)" \
             --body "The workflow \`${{ github.workflow }}\` failed. Log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+      - name: check the data, keep one open issue while something is wrong
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEALTH_FILE: ${{ runner.temp }}/health.md
+        run: |
+          node scripts/health.js
+          title="Edge Desk data needs a look"
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 100 --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -1)
+          if [ -s "$HEALTH_FILE" ]; then
+            if [ -z "$open" ]; then gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$HEALTH_FILE"; fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --repo "$GITHUB_REPOSITORY" --comment "Every check passes again."
+          fi

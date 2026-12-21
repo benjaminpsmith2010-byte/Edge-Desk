@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One-page brief · NCAA basketball market efficiency</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#1b1a16;--mut:#66635a;--rule:#dcd9cf}
+@media (prefers-color-scheme:dark){:root{--bg:#15140f;--ink:#eceadf;--mut:#a5a193;--rule:#38362d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:36px 20px 48px}h1{font-size:26px;line-height:1.25;margin:0 0 4px}h2{font-size:16px;margin:24px 0 6px}
+p{margin:0 0 8px}.by{color:var(--mut)}a{color:inherit}table{border-collapse:collapse;width:100%;font-size:14.5px;margin:4px 0 8px}
+th,td{text-align:right;padding:5px 8px;border-bottom:1px solid var(--rule);font-family:"IBM Plex Mono",ui-monospace,monospace;white-space:nowrap}
+th{font-weight:500;color:var(--mut)}th:first-child,td:first-child{text-align:left;padding-left:0;font-family:inherit;white-space:normal}.x{overflow-x:auto}ol{margin:0;padding-left:20px}
+@media print{@page{margin:14mm}:root{--bg:#fff;--ink:#000;--mut:#555;--rule:#ccc}body{font-size:12.5px}main{padding:0;max-width:none}h2{margin:13px 0 4px}table{font-size:12px}th,td{padding:3px 6px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Does public information add predictive power beyond NCAA basketball closing lines?</h1>
+  <p class="by">Ben Smith · Georgetown Prep · <a href="https://bensmith-edgedesk.vercel.app/">bensmith-edgedesk.vercel.app</a> · <span id="asof"></span></p>
+
+  <h2>Design</h2>
+  <p>Before every Division I men’s game I save three win probabilities: the market’s, my model’s, and a blend. They freeze at tipoff. After the game I add the closing moneyline, remove the margin with the Shin method, and compare Brier scores on the same games. The model, V2, uses only public data. It was fit on 2023–24 and 2024–25 and frozen on Dec 20, 2026.</p>
+
+  <h2>Does the model add to the closing line?</h2>
+  <div class="x"><table id="t1"></table></div>
+  <p class="by">Δ is blend minus market, with a 95% interval. Negative means the blend is more accurate.</p>
+
+  <h2>Do 90%+ favorites win more than their price implies?</h2>
+  <div class="x"><table id="t2"></table></div>
+
+  <h2>Tests written down in advance</h2>
+  <div class="x"><table><tbody>
+    <tr><td>Plan frozen as a dated release</td><td>by Feb 14, 2027</td></tr>
+    <tr><td>Test A · one look at the 2025–26 holdout</td><td>after the freeze</td></tr>
+    <tr><td>Test B · live games</td><td>Feb 15 to April 2027</td></tr>
+    <tr><td>Test C · full-season replication, same frozen model</td><td>2027–28</td></tr>
+  </tbody></table></div>
+  <p>The gain seen in training is smaller than any of these tests can reliably detect, so the likely result is a bound on how much public information the closing line leaves out.</p>
+
+  <h2>Open questions</h2>
+  <ol><li>Is Shin the right way to remove the margin from two-way college basketball moneylines?</li><li>Does the holdout plus live-test design look sound?</li></ol>
+
+  <h2>Links</h2>
+  <p><a href="https://github.com/benjaminpsmith2010-byte/ncaab-market-efficiency/blob/main/prereg/PREREGISTRATION.md">Pre-registration draft</a> · <a href="https://github.com/benjaminpsmith2010-byte/ncaab-market-efficiency">Code</a> · <a href="data/README.md">Data guide</a></p>
+</main>
+<script>
+const j = f => fetch(f, { cache: 'no-store' }).then(r => { if (!r.ok) throw 0; return r.json(); });
+const sg = (v, k) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(k), $ = id => document.getElementById(id);
+Promise.all([j('data/research-summary.json'), j('data/v2-training.json')]).then(([d, t]) => {
+  const V = d.v2_live, b = d.total.blend_vs_market, g = t.pooled.gain;
+  const row = (n, k, m, p, x, dl) => `<tr><td>${n}</td><td>${k.toLocaleString()}</td><td>${m.toFixed(4)}</td><td>${p.toFixed(4)}</td><td>${x.toFixed(4)}</td><td>${dl}</td></tr>`;
+  const ci = (a, lo, hi) => `${sg(a, 4)} [${sg(lo, 4)}, ${sg(hi, 4)}]`;
+  $('t1').innerHTML = '<thead><tr><th>Brier score</th><th>Games</th><th>Market</th><th>Model</th><th>Blend</th><th>Δ</th></tr></thead><tbody>'
+    + row('V1, records only · all seasons', d.total.games, d.total.market, d.total.model, d.total.blend, ci(b.diff, b.lo, b.hi))
+    + row('V2 · training seasons, each scored by a fit on the other', t.pooled.n, t.pooled.market, t.pooled.v2, t.pooled.blend, ci(-g.diff, -g.hi, -g.lo))
+    + (V.pilot.n >= 100 ? row('V2 · live pilot, not part of any test', V.pilot.n, V.pilot.market, V.pilot.v2, V.pilot.blend, ci(-V.pilot.gain.diff, -V.pilot.gain.hi, -V.pilot.gain.lo)) : '') + '</tbody>';
+  $('t2').innerHTML = '<thead><tr><th>Margin removed by</th><th>Favorites</th><th>Implied</th><th>Won</th><th>Gap</th><th>z</th></tr></thead><tbody>' + d.flb.map(f =>
+    `<tr><td>${f.method[0].toUpperCase() + f.method.slice(1)}</td><td>${f.n.toLocaleString()}</td><td>${(f.expected * 100).toFixed(1)}%</td><td>${(f.won * 100).toFixed(1)}%</td><td>${sg((f.won - f.expected) * 100, 1)} pts</td><td>${sg(f.z, 2)}</td></tr>`).join('') + '</tbody>';
+  $('asof').textContent = 'data to ' + new Date(d.built_utc.replace('Z', ':00Z')).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}).catch(() => { $('t1').innerHTML = $('t2').innerHTML = '<tbody><tr><td>The numbers didn’t load. Refresh to try again.</td></tr></tbody>'; });
+</script>
+</body>
+</html>

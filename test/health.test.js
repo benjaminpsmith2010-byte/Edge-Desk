@@ -1,0 +1,20 @@
+const assert = require('assert');
+const fs = require('fs'), path = require('path');
+const H = require('../scripts/health.js'), M = require('../scripts/line-moves.js');
+const now = Date.parse('2027-01-10T12:00Z');
+const last = []; for (let i = 0; i < 20; i++) last.push({ home_id: '1', away_id: '2' });
+const g = o => Object.assign({ league: 'ncaam', home_id: '1', away_id: '2', status: 'final', home_win: 1, tipoff_utc: '2027-01-09T23:00Z', snapshot_utc: '2027-01-09T22:00Z', close_home_ml: '-150', close_away_ml: '+130' }, o);
+assert.deepStrictEqual(H.report([g()], last, now).problems, []);
+assert.strictEqual(H.report([g()], last, now).lead_hours, 1);
+const one = (o, re) => { const p = H.report([].concat(o), last, now).problems; assert.strictEqual(p.length, 1); assert(re.test(p[0]), p[0]); };
+one(g({ snapshot_utc: '2027-01-09T23:00Z' }), /at or after tipoff/);
+one(g({ home_win: null, status: 'scheduled', tipoff_utc: '2027-01-08T00:00Z', snapshot_utc: '2027-01-07T23:00Z' }), /no result/);
+one(Array.from({ length: 4 }, () => g({ close_home_ml: null, close_away_ml: null, close_home_spread: -6 })), /no closing moneyline/);
+one(Array.from({ length: 10 }, () => g({ snapshot_utc: '2027-01-09T12:00Z' })), /running late/);
+one(Array.from({ length: 5 }, () => g({ home_win: null, status: 'scheduled', tipoff_utc: '2027-01-11T00:00Z' })), /V2 forecast/);
+assert(/frozen/.test(H.report([g()], last, now, 'changed').problems[0]));
+const nd = H.report([g({ away_id: '99', close_home_ml: null })], last, now); assert.strictEqual(nd.no_line_non_d1, 1); assert.deepStrictEqual(nd.problems, []);
+// line moves: home goes from -200 to +100 (toward the away underdog) and home wins, so the gap is negative
+const mv = M.bigMove({ home_win: 1, open_home_ml: '-200', open_away_ml: '+170', close_home_ml: '+100', close_away_ml: '-120' });
+assert(mv.underdog && mv.gap < -0.5); assert.strictEqual(M.bigMove({ home_win: 1, open_home_ml: '-200', open_away_ml: '+170', close_home_ml: '-200', close_away_ml: '+170' }), null);
+console.log('health and line-move tests passed');

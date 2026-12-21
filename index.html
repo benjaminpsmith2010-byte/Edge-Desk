@@ -94,7 +94,7 @@
 
         <h3>Method</h3>
         <ol class="steps">
-          <li><b>Data.</b> Every Division I game: scores, team records and moneyline odds from ESPN’s public feeds, collected automatically four times a day. Past seasons (2023–24 to 2025–26) are rebuilt the same way, using only information available before each game.</li>
+          <li><b>Data.</b> Every Division I game: scores, team records and moneyline odds from ESPN’s public feeds, collected automatically through the day. Past seasons (2023–24 to 2025–26) are rebuilt the same way, using only information available before each game.</li>
           <li><b>Three forecasts per game, saved before tipoff.</b> The market’s win probability (the moneyline with the sportsbook’s margin removed), my model’s on its own, and a 70/30 blend of the two. Each one is timestamped and frozen when the game starts.</li>
           <li><b>Removing the margin.</b> The two sides of a moneyline add up to more than 100%. I remove the extra with the Shin method and check every result with the power and proportional methods too.</li>
           <li><b>The models.</b> V1 uses only each team’s record, pulled toward .500 with ten imaginary games, turned into a strength rating, plus a home-court adjustment. V2 adds everything public I could build: an Elo rating, opponent-adjusted offense and defense, the four factors, recent form, rest, travel distance, and minutes missing from the last game.</li>
@@ -149,6 +149,7 @@
         <div class="panel">
           <div class="ph"><h3>Links</h3></div>
           <ul class="dl mono small">
+            <li><a href="brief.html">One-page brief</a></li>
             <li><a href="#research">Research data</a></li>
             <li><a href="https://github.com/benjaminpsmith2010-byte/ncaab-market-efficiency/blob/main/prereg/PREREGISTRATION.md">Pre-registration draft</a></li>
             <li><a href="https://github.com/benjaminpsmith2010-byte/ncaab-market-efficiency">Analysis repo &amp; paper</a></li>
@@ -219,6 +220,15 @@
       <div class="panel span-6 tblwrap">
         <div class="ph"><h3>Pre-registered tests</h3></div>
         <table id="v2-tests" class="dense"></table>
+      </div>
+
+      <div class="panel span-6 tblwrap">
+        <div class="ph"><h3>Test B readiness</h3><span class="lg mono" id="v2-ready-s"></span></div>
+        <table id="v2-ready" class="dense"></table>
+      </div>
+      <div class="panel span-6 tblwrap">
+        <div class="ph"><h3>Exploratory · big line moves, open to close</h3></div>
+        <table id="v2-moves" class="dense"></table>
       </div>
 
       <div class="panel span-7">
@@ -316,6 +326,7 @@
           <li><span>2026-12-15</span>Refresh runs four times a day (6:17am, 11:47am, 4:17pm, 6:37pm ET) because GitHub was running scheduled jobs hours late.</li>
           <li><span>2026-12-20</span>Model V2 frozen (Elo, adjusted efficiency, four factors, form, rest, travel, minutes missing; fit on 2023–24 and 2024–25). Blend 0.80 market. Logged live before every game from today, with each feature value saved; games from Feb 15, 2027 are the pre-registered test.</li>
           <li><span>2026-12-20</span>Test C added before any 2027–28 game: the same frozen V2 runs through next season as a replication. RQ2 robustness added: the same games under every de-vig method, and a calibration slope across all games.</li>
+          <li><span>2026-12-21</span>Refreshes scheduled hourly, because GitHub was still starting them 3–5 hours late. Data checks run after every refresh. Line-move tracker added: counts only games from Dec 22, 2026.</li>
         </ol>
       </div>
     </div>

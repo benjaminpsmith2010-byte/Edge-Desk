@@ -2,7 +2,7 @@
 // (project idea from Prof. Rick Borghesi, USF, Dec 2026). column meanings: data/README.md
 //
 // three files:
-//   data/snapshots.csv     every pre-game snapshot, append-only (6:17 am + 4:17 pm ET)
+//   data/snapshots.csv     every pre-game snapshot, append-only (about hourly, late morning to late evening ET)
 //   data/forecast-log.*    one row per game: last pre-game snapshot + opening/closing
 //                          lines + final score, filled in after the game
 //   data/backfill.*        same columns for games played before the log started,

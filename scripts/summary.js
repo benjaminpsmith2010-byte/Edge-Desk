@@ -7,6 +7,8 @@
 const fs = require('fs');
 const path = require('path');
 const Core = require('../js/core.js');
+const Health = require('./health.js');
+const Moves = require('./line-moves.js');
 
 const DATA = path.join(__dirname, '..', 'data');
 const read = f => { try { return JSON.parse(fs.readFileSync(path.join(DATA, f), 'utf8')); } catch (e) { return []; } };
@@ -215,6 +217,11 @@ const out = {
   shin_z: zBySeason(),
   by_gap: byGap(),
   live_logged: live.length,
+  health: Health.report(live, SEASONS[2][1]),
+  // share of games from feb 15 on that had a closing moneyline, past three seasons (test B needs one)
+  late_season_lines: (() => { const g = SEASONS.slice(0, 3).flatMap(([, rows]) => rows).filter(r => r.home_win != null && r.tipoff_utc.slice(5, 10) >= '02-15' && r.tipoff_utc.slice(5, 7) < '07');
+    return { n: g.length, with_line: g.filter(r => r.close_home_ml != null && r.close_away_ml != null).length }; })(),
+  line_moves: Moves.report(SEASONS.slice(0, 3).flatMap(([, rows]) => rows).concat(back), live),
   v2_live: (() => {
     const v = live.filter(r => r.p_v2_home != null);
     const fin = v.filter(r => r.home_win != null && r.p_v2_blend_close_home != null && r.p_market_close_home != null && !NOT_A_BOOK.test(r.close_book || ''))
