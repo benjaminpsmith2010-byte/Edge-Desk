@@ -99,13 +99,13 @@
           <li><b>Removing the margin.</b> The two sides of a moneyline add up to more than 100%. I remove the extra with the Shin method and check every result with the power and proportional methods too.</li>
           <li><b>The models.</b> V1 uses only each team’s record, pulled toward .500 with ten imaginary games, turned into a strength rating, plus a home-court adjustment. V2 adds everything public I could build: an Elo rating, opponent-adjusted offense and defense, the four factors, recent form, rest, travel distance, and minutes missing from the last game.</li>
           <li><b>Scoring.</b> Brier score (the average squared error between forecast and result) for all three forecasts on the same games, with a paired test for whether the difference is real. I also check calibration: whether a team the market makes a 90% favorite actually wins about 90% of the time.</li>
-          <li><b>An honest test.</b> V2 was built only on 2023–24 and 2024–25 and frozen on Dec 20, 2026. It gets two tests, both written down in advance: one look at the untouched 2025–26 season, and every game from Feb 15, 2027 to the end of this season, forecast before tipoff.</li>
+          <li><b>An honest test.</b> V2 was built only on 2023–24 and 2024–25 and frozen on Dec 20, 2026. It gets three tests, all written down in advance: one look at the untouched 2025–26 season, every game from Feb 15, 2027 to the end of this season, and all of 2027–28 as a replication, each forecast before tipoff.</li>
         </ol>
 
         <h3>Where it stands</h3>
         <ul class="now">
           <li><b>RQ1:</b> over 17,120 games the closing line beats V1 in every season, and blending V1 in makes the market slightly worse. V2 is frozen and logging live; on the training seasons, blending it in helps by a margin too small to be sure of.</li>
-          <li><b>RQ2:</b> with the simple proportional method, 90%+ favorites win more than expected, as earlier studies found. With the Shin method most of the gap disappears, and with the power method it is gone.</li>
+          <li><b>RQ2:</b> with the simple proportional method, 90%+ favorites win more than expected, as earlier studies found. With the Shin method the gap shrinks by more than half but does not vanish, and with the power method it is gone.</li>
           <li><b>RQ3:</b> the closing line is more accurate than the opening line, and V1 doesn’t improve on either one.</li>
         </ul>
 
@@ -315,6 +315,7 @@
           <li><span>2026-12-10</span>Market probability switched to Shin everywhere; logged blends use the de-vigged price, ESPN’s predictor only when no price exists. Past seasons recomputed.</li>
           <li><span>2026-12-15</span>Refresh runs four times a day (6:17am, 11:47am, 4:17pm, 6:37pm ET) because GitHub was running scheduled jobs hours late.</li>
           <li><span>2026-12-20</span>Model V2 frozen (Elo, adjusted efficiency, four factors, form, rest, travel, minutes missing; fit on 2023–24 and 2024–25). Blend 0.80 market. Logged live before every game from today, with each feature value saved; games from Feb 15, 2027 are the pre-registered test.</li>
+          <li><span>2026-12-20</span>Test C added before any 2027–28 game: the same frozen V2 runs through next season as a replication. RQ2 robustness added: the same games under every de-vig method, and a calibration slope across all games.</li>
         </ol>
       </div>
     </div>

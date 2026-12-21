@@ -218,6 +218,7 @@ const out = {
   v2_live: (() => {
     const v = live.filter(r => r.p_v2_home != null);
     const fin = v.filter(r => r.home_win != null && r.p_v2_blend_close_home != null && r.p_market_close_home != null && !NOT_A_BOOK.test(r.close_book || ''))
+      .filter(r => { const q = [r.close_away_ml, r.close_home_ml].map(Core.parseOdds).map(d => d ? 1 / d : NaN); const t = q[0] + q[1]; return t > 1 && t <= 1.25; })
       .sort((a, b) => a.tipoff_utc.localeCompare(b.tipoff_utc));
     const sc = L => { if (!L.length) return { n: 0 };
       const y = L.map(r => r.home_win), m = L.map(r => r.p_market_close_home), b = L.map(r => r.p_v2_blend_close_home), q = L.map(r => r.p_v2_home);
