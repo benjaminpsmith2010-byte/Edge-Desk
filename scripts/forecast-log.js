@@ -129,6 +129,22 @@ function update(log, upcoming, now) {
 }
 const sortRows = rows => rows.sort((a, b) => a.tipoff_utc.localeCompare(b.tipoff_utc) || String(a.game_id).localeCompare(String(b.game_id)));
 
+// at neutral sites espn sometimes swaps which team it calls home between the pre-game slate and the
+// final result (found dec 22, 2026: 11 live games). the row keeps the pre-game sides, because its
+// forecasts were made for them, so a result whose team ids come back reversed is flipped to match.
+// lines are flipped too: open/close moneylines swap sides and the home spread changes sign.
+function flipLines(l) {
+  if (!l) return l;
+  const sw = a => a ? [a[1], a[0]] : a;
+  return Object.assign({}, l, { open: sw(l.open), close: sw(l.close), spread: l.spread == null ? l.spread : -l.spread });
+}
+function alignToRow(r, x) {
+  const ids = x.teamIds;
+  const reversed = ids && r.home_id != null && r.away_id != null
+    && String(ids[0]) === String(r.home_id) && String(ids[1]) === String(r.away_id);
+  return reversed ? Object.assign({}, x, { away: x.home, home: x.away, lines: flipLines(x.lines), reversed: true }) : x;
+}
+
 // finals = [{ id, away, home, status, lines }] for games espn has marked final (or canceled/postponed)
 function applyResults(log, finals) {
   const f = new Map(finals.map(x => [String(x.id), x]));
@@ -139,8 +155,9 @@ function applyResults(log, finals) {
     if (!x) continue;
     if (x.status && x.status !== 'final') { r.status = x.status; continue; }
     if (!isFinite(x.away) || !isFinite(x.home) || x.away === x.home) continue;
-    r.away_score = x.away; r.home_score = x.home; r.home_win = x.home > x.away ? 1 : 0; r.status = 'final';
-    applyLines(r, x.lines);
+    const y = alignToRow(r, x);
+    r.away_score = y.away; r.home_score = y.home; r.home_win = y.home > y.away ? 1 : 0; r.status = 'final';
+    applyLines(r, y.lines);
     filled++;
   }
   return filled;
@@ -213,5 +230,5 @@ function appendSnaps(rows) {
   fs.appendFileSync(P.snaps, head + rows.map(r => SNAP_COLS.map(c => csvCell(r[c])).join(',')).join('\n') + '\n');
 }
 
-module.exports = { v2Blend, forecasts, noVig, model, applyLines, load, update, applyResults, pendingDates, etDate,
+module.exports = { v2Blend, forecasts, noVig, model, applyLines, load, update, applyResults, alignToRow, flipLines, pendingDates, etDate,
   backfill, toCSV, save, appendSnaps, COLS, SNAP_COLS, P };

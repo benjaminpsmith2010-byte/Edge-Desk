@@ -48,9 +48,13 @@ const csv = v => v == null || Number.isNaN(v) ? '' : /[",\n]/.test(String(v)) ? 
     const s = await E.get(E.SITE + P + '/summary?event=' + g.game_id);
     if (!s || !s.boxscore || !s.header) { fail++; return; }
     const comp = s.header.competitions[0], venue = (s.gameInfo && s.gameInfo.venue) || {}, addr = venue.address || {};
-    const side = {}; (s.boxscore.teams || []).forEach(t => { const c = comp.competitors.find(x => x.team.id === t.team.id); if (c) side[c.homeAway] = teamStats(t); });
+    // sides follow the game row's team ids, not espn's home/away flag, which can flip at neutral sites (dec 22, 2026)
+    const sideOf = id => String(id) === String(g.home_id) ? 'home' : String(id) === String(g.away_id) ? 'away' : null;
+    const side = {}; (s.boxscore.teams || []).forEach(t => { const k = sideOf(t.team.id); if (k) side[k] = teamStats(t); });
     if (!side.home || !side.away) { fail++; return; }
-    const wp = s.winprobability && s.winprobability.length ? s.winprobability[0].homeWinPercentage : null;
+    const espnHome = comp.competitors.find(x => x.homeAway === 'home'), flipped = espnHome && sideOf(espnHome.team.id) === 'away';
+    let wp = s.winprobability && s.winprobability.length ? s.winprobability[0].homeWinPercentage : null;
+    if (wp != null && flipped) wp = 1 - wp;
     const row = { game_id: g.game_id, tipoff_utc: g.tipoff_utc, home_id: g.home_id, away_id: g.away_id, neutral: comp.neutralSite ? 1 : 0, conf_game: comp.conferenceCompetition ? 1 : 0,
       venue_id: venue.id, venue_city: addr.city, venue_state: addr.state, espn_pregame_home: wp };
     SIDE.forEach(k => { row['home_' + k] = side.home[k]; row['away_' + k] = side.away[k]; });

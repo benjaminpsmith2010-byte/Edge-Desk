@@ -96,6 +96,20 @@ close(C.brier([0.5, 0.5], [1, 0]), 0.25);
   assert.deepStrictEqual(L.pendingDates(p, new Date('2026-12-10T05:00Z')), []);
 }
 
+// neutral site: espn reports the result with home and away swapped -> flipped back to the row's sides
+{
+  const g = { id: '3', league: 'ncaam', tipoff: '2026-12-16T01:00Z', names: ['Middle Tennessee', 'Auburn'], teamIds: ['2393', '2'], neutral: true, px: ['+2100', '-4600'], rec: [[5, 4], [8, 2]] };
+  const { log } = L.update([], [g], new Date('2026-12-15T20:00Z'));
+  const lines = { book: 'DraftKings', open: ['-6600', '+2500'], close: ['-4600', '+2100'], spread: 22.5, total: 150 };
+  L.applyResults(log, [{ id: '3', status: 'final', teamIds: ['2', '2393'], away: 87, home: 64, lines }]);
+  assert.strictEqual(log[0].home_score, 87); assert.strictEqual(log[0].away_score, 64); assert.strictEqual(log[0].home_win, 1);
+  assert.strictEqual(log[0].close_home_ml, '-4600'); assert.strictEqual(log[0].close_home_spread, -22.5);
+  assert(log[0].p_market_close_home > 0.9);
+  // same ids as the row: nothing changes
+  const same = L.alignToRow({ away_id: '1', home_id: '2' }, { teamIds: ['1', '2'], away: 3, home: 4 });
+  assert.strictEqual(same.home, 4);
+}
+
 // backfill: records are counted from results, as of BEFORE each game
 {
   const mk = (id, day, a, h, as, hs) => ({ id, tipoff: day + 'T23:00Z', names: [a, h], teamIds: [a, h], away: as, home: hs, lines: null });
