@@ -2,10 +2,9 @@ name: daily slate refresh
 
 on:
   schedule:
-    # github starts these 3 to 5 hours late (checked dec 10-21, 2026), so ask every hour:
-    # late or on time, a run then lands about hourly from late morning through the evening tipoffs
-    - cron: '23 10,12-23 * * *'
-    - cron: '23 0,1 * * *'
+    # github skips most of these and starts the rest hours late (about 4 runs a day, dec 21-23, 2026).
+    # ask every hour, overnight too, so one is likely to land after the last late game and before noon tipoffs
+    - cron: '23 * * * *'
   workflow_dispatch:        # lets me run it by hand from the actions tab
   push:
     paths:

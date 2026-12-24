@@ -6,7 +6,7 @@ Men's college basketball (NCAA Division I), 2026-27 season. Data from ESPN's pub
 
 | file | what it is |
 |---|---|
-| `forecast-log.csv` / `.json` | **Live log.** One row per game. The forecasts were saved *before* tipoff by the scheduled refresh (about hourly from late morning ET since Dec 22, 2026; two to four times a day before that), and the git history of this file proves when. After the game, the next refresh adds the opening and closing lines and the final score. |
+| `forecast-log.csv` / `.json` | **Live log.** One row per game. The forecasts were saved *before* tipoff by the scheduled refresh (scheduled hourly since Dec 21, 2026, but GitHub skips or delays most runs, so it has been about four times a day; `snapshot_utc` gives the actual time), and the git history of this file proves when. After the game, the next refresh adds the opening and closing lines and the final score. |
 | `snapshots.csv` | Every pre-game snapshot, append-only, so you can see how the line and forecasts moved before tipoff. |
 | `backfill.csv` / `.json` | Games played before the live log started (from Nov 1, 2026), **rebuilt after the fact**. Each team's record going into the game is counted from earlier results, and the model forecast comes from those records. The lines are DraftKings' opening and closing numbers as ESPN stored them. Kept separate because nothing in it was saved before the game. |
 
