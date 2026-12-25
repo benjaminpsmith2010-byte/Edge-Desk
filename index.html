@@ -99,7 +99,7 @@
           <li><b>Removing the margin.</b> The two sides of a moneyline add up to more than 100%. I remove the extra with the Shin method and check every result with the power and proportional methods too.</li>
           <li><b>The models.</b> V1 uses only each team’s record, pulled toward .500 with ten imaginary games, turned into a strength rating, plus a home-court adjustment. V2 adds everything public I could build: an Elo rating, opponent-adjusted offense and defense, the four factors, recent form, rest, travel distance, and minutes missing from the last game.</li>
           <li><b>Scoring.</b> Brier score (the average squared error between forecast and result) for all three forecasts on the same games, with a paired test for whether the difference is real. I also check calibration: whether a team the market makes a 90% favorite actually wins about 90% of the time.</li>
-          <li><b>An honest test.</b> V2 was built only on 2023–24 and 2024–25 and frozen on Dec 20, 2026. It gets three tests, all written down in advance: one look at the untouched 2025–26 season, every game from Feb 15, 2027 to the end of this season, and all of 2027–28 as a replication, each forecast before tipoff.</li>
+          <li><b>An honest test.</b> V2 was built only on 2023–24 and 2024–25 and frozen on Dec 20, 2026. It gets three tests, all written down in advance: one look at the untouched 2025–26 season, every game from Jan 25, 2027 to the end of this season, and all of 2027–28 as a replication, each forecast before tipoff.</li>
         </ol>
 
         <h3>Where it stands</h3>
@@ -110,7 +110,7 @@
         </ul>
 
         <h3>Pre-registration</h3>
-        <p>Before the final test, V2’s exact rules, the hypothesis and the statistical test are written down and frozen as a dated GitHub release (<span class="m">prereg-v2</span>, by Feb 14, 2027). Every look at the 2025–26 holdout season is logged. <a href="https://github.com/benjaminpsmith2010-byte/ncaab-market-efficiency/blob/main/prereg/PREREGISTRATION.md">Current draft</a> · <a href="https://github.com/benjaminpsmith2010-byte/ncaab-market-efficiency/blob/main/journal/holdout-log.md">holdout log</a></p>
+        <p>Before the final test, V2’s exact rules, the hypothesis and the statistical test are written down and frozen as a dated GitHub release (<span class="m">prereg-v2</span>, by Jan 24, 2027). Every look at the 2025–26 holdout season is logged. <a href="https://github.com/benjaminpsmith2010-byte/ncaab-market-efficiency/blob/main/prereg/PREREGISTRATION.md">Current draft</a> · <a href="https://github.com/benjaminpsmith2010-byte/ncaab-market-efficiency/blob/main/journal/holdout-log.md">holdout log</a></p>
 
         <h3>References</h3>
         <ul class="refs">
@@ -142,7 +142,7 @@
             <dt>Games</dt><dd id="ms-n">17,120</dd>
             <dt>Metric</dt><dd>Brier score</dd>
             <dt>De-vig</dt><dd>Shin (1993)</dd>
-            <dt>Pre-reg</dt><dd>draft · freezes Feb 14</dd>
+            <dt>Pre-reg</dt><dd>draft · freezes Jan 24</dd>
             <dt>Design input</dt><dd>Prof. R. Borghesi, USF</dd>
           </dl>
         </div>
@@ -324,10 +324,11 @@
           <li><span>2026-12-10</span>Excluded closing lines whose two sides sum to ≤100% (1,321 Betfair rows, 2023–24) and non-sportsbook sources.</li>
           <li><span>2026-12-10</span>Market probability switched to Shin everywhere; logged blends use the de-vigged price, ESPN’s predictor only when no price exists. Past seasons recomputed.</li>
           <li><span>2026-12-15</span>Refresh runs four times a day (6:17am, 11:47am, 4:17pm, 6:37pm ET) because GitHub was running scheduled jobs hours late.</li>
-          <li><span>2026-12-20</span>Model V2 frozen (Elo, adjusted efficiency, four factors, form, rest, travel, minutes missing; fit on 2023–24 and 2024–25). Blend 0.80 market. Logged live before every game from today, with each feature value saved; games from Feb 15, 2027 are the pre-registered test.</li>
+          <li><span>2026-12-20</span>Model V2 frozen (Elo, adjusted efficiency, four factors, form, rest, travel, minutes missing; fit on 2023–24 and 2024–25). Blend 0.80 market. Logged live before every game from today, with each feature value saved; games from Feb 15, 2027 are the pre-registered test (moved to Jan 25 on Dec 24).</li>
           <li><span>2026-12-20</span>Test C added before any 2027–28 game: the same frozen V2 runs through next season as a replication. RQ2 robustness added: the same games under every de-vig method, and a calibration slope across all games.</li>
           <li><span>2026-12-21</span>Refreshes scheduled hourly, because GitHub was still starting them 3–5 hours late. Data checks run after every refresh. Line-move tracker added: counts only games from Dec 22, 2026.</li>
           <li><span>2026-12-21</span>Pre-registration draft: Tests A and B pooled are the one primary result, Test C is the replication. Line-move test added before any of its games.</li>
+          <li><span>2026-12-24</span>Test B start moved from Feb 15 to Jan 25, 2027, before any of those games was played, to add games. V2 unchanged; pilot games still never count.</li>
         </ol>
       </div>
     </div>

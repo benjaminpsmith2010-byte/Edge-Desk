@@ -616,17 +616,17 @@ function renderV2() {
     + tile('Brier · V2', f3(T.v2), 'public data only')
     + tile('Brier · blend', f3(T.blend), Math.round(V2T.model.blend_market_weight * 100) + '/' + Math.round((1 - V2T.model.blend_market_weight) * 100) + ' log-odds')
     + tile('Δ blend − market', sg(d.d), '95% CI [' + sg(d.lo) + ', ' + sg(d.hi) + ']', dcls(d))
-    + tile('Live', (L.logged || 0).toLocaleString(), (L.scored || 0).toLocaleString() + ' scored · test from Feb 15');
+    + tile('Live', (L.logged || 0).toLocaleString(), (L.scored || 0).toLocaleString() + ' scored · test from Jan 25');
   $('#v2-seasons').innerHTML = `<thead><tr><th>Season</th><th>n</th><th>Mkt</th><th>V2</th><th>Blend</th><th>Δ ±95%</th></tr></thead><tbody>${V2T.seasons.map(x => { const e = dlt(x.gain);
     return `<tr><td class="txt nw">${x.label}</td><td>${x.n.toLocaleString()}</td><td>${f3(x.market)}</td><td>${f3(x.v2)}</td><td>${f3(x.blend)}</td><td class="${dcls(e)}">${sg(e.d)}<div class="small muted">±${((e.hi - e.lo) / 2).toFixed(4)}</div></td></tr>`; }).join('')}
     <tr><td class="txt muted nw">2025–26</td><td class="txt muted" colspan="5">holdout · one look, after the freeze</td></tr></tbody>`;
   $('#v2-method').textContent = 'Each season is scored by a model and blend weight fit only on the other one: 2023–24 by a fit on 2024–25, and the reverse.';
   const row = (label, x, note) => { if (!x || !x.n) return `<tr><td class="txt">${label}</td><td>0</td><td colspan="4" class="txt muted">${note}</td></tr>`; const e = dlt(x.gain);
     return `<tr><td class="txt">${label}</td><td>${x.n.toLocaleString()}</td><td>${f3(x.market)}</td><td>${f3(x.v2)}</td><td>${f3(x.blend)}</td><td class="${dcls(e)}">${x.n > 1 ? sg(e.d) + ' ±' + ((e.hi - e.lo) / 2).toFixed(4) : '—'}</td></tr>`; };
-  const days = Math.ceil((Date.parse('2027-02-15T05:00Z') - Date.now()) / 864e5);
+  const days = Math.ceil((Date.parse('2027-01-25T00:00Z') - Date.now()) / 864e5);
   renderReady();
   $('#v2-tests').innerHTML = `<thead><tr><th>Test</th><th>n</th><th>Mkt</th><th>V2</th><th>Blend</th><th>Δ ±95%</th></tr></thead><tbody>`
-    + row('Pilot · Dec 20 – Feb 14', L.pilot, 'first games score after tonight') + row('Test B · live from Feb 15', L.test, days > 0 ? 'starts in ' + days + ' days' : 'waiting for results')
+    + row('Pilot · Dec 20 – Jan 24', L.pilot, 'first games score after tonight') + row('Test B · live from Jan 25', L.test, days > 0 ? 'starts in ' + days + ' days' : 'waiting for results')
     + row('Test C · all of 2027–28', L.test_c, 'follow-up, next season')
     + `<tr><td class="txt">Test A · 2025–26 holdout</td><td>—</td><td colspan="4" class="txt muted">not scored yet · one look, after the freeze</td></tr></tbody>`;
   $('#v2-pathn').textContent = L.scored ? L.scored + ' games' : '';
@@ -694,7 +694,7 @@ function drawV2Path() {
   const step = (b - a) / 4, F = frame('#v2-path', a, b, [0, 1, 2, 3, 4].map(i => a + step * i), v => sg(v, 2)); if (!F) return;
   const { x, W, H, m, Y } = F, X = i => m.l + (W - m.l - m.r) * i / (P.length - 1);
   x.strokeStyle = css('--muted'); x.beginPath(); x.moveTo(m.l, Y(0)); x.lineTo(W - m.r, Y(0)); x.stroke();
-  const fb = P.findIndex(p => p[0] >= '2027-02-15'); if (fb > 0) { x.strokeStyle = css('--rule'); x.setLineDash([2, 3]); x.beginPath(); x.moveTo(X(fb), m.t); x.lineTo(X(fb), H - m.b); x.stroke(); x.setLineDash([]);
+  const fb = P.findIndex(p => p[0] >= '2027-01-25'); if (fb > 0) { x.strokeStyle = css('--rule'); x.setLineDash([2, 3]); x.beginPath(); x.moveTo(X(fb), m.t); x.lineTo(X(fb), H - m.b); x.stroke(); x.setLineDash([]);
     x.fillStyle = css('--muted'); x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText('Test B →', X(fb) + 4, m.t); }
   x.strokeStyle = css('--good'); x.lineWidth = 2; x.beginPath(); P.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](X(i), Y(p[1]))); x.stroke();
   x.fillStyle = css('--muted'); x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText('↑ blend ahead', m.l + 6, m.t); x.textBaseline = 'bottom'; x.fillText('↓ market ahead', m.l + 6, H - m.b - 2);

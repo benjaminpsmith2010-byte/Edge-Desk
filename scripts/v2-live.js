@@ -1,7 +1,7 @@
 // model V2 forecasts for upcoming college basketball games, saved before tipoff.
 // runs after refresh.js and boxscores.js current. rows keep updating until tipoff, then freeze
 // (the same rule as every other pre-game column). the pre-registered live test counts games from
-// Feb 15, 2027; earlier rows are a pilot that checks the pipeline.
+// Jan 25, 2027; earlier rows are a pilot that checks the pipeline.
 //
 // writes: p_v2_home, margin_v2_home, p_v2_blend_home (pre-game market + V2), v2_version in the
 // forecast log, and every feature value to data/v2-features.csv so each forecast can be audited.
